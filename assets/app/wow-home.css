@@ -1,0 +1,179 @@
+/* MATHLVL_WOW_HOME_V1 — bosh sahifa: hero, jonli demo, taqqoslash, o'rnatish kartasi */
+.wow-home{--wow-blue:#3DA9FC;--wow-violet:#8B6CFF;--wow-gold:#FFC93C;--wow-green:#34D399;--wow-red:#FB7185;
+  --wow-card:rgba(16,21,43,.62);--wow-line:rgba(130,155,255,.16);display:flex;flex-direction:column;gap:22px;margin-bottom:26px}
+.wow-grad{background:linear-gradient(92deg,var(--wow-blue),var(--wow-violet) 55%,var(--wow-gold));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+
+/* ---------- HERO ---------- */
+.wow-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:28px;align-items:center;
+  padding:38px 36px;border-radius:26px;overflow:hidden;isolation:isolate;
+  background:linear-gradient(160deg,rgba(20,26,58,.92),rgba(8,11,28,.94));border:1px solid var(--wow-line);
+  box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)}
+.wow-aurora{position:absolute;inset:0;z-index:-1;pointer-events:none;filter:blur(46px);opacity:.75}
+.wow-aurora i{position:absolute;border-radius:50%;animation:wowDrift 14s ease-in-out infinite alternate}
+.wow-aurora i:nth-child(1){width:46%;height:70%;left:-8%;top:-24%;background:radial-gradient(circle,rgba(61,169,252,.55),transparent 70%)}
+.wow-aurora i:nth-child(2){width:42%;height:64%;right:-6%;top:-10%;background:radial-gradient(circle,rgba(139,108,255,.5),transparent 70%);animation-delay:-5s}
+.wow-aurora i:nth-child(3){width:40%;height:60%;left:30%;bottom:-38%;background:radial-gradient(circle,rgba(255,201,60,.28),transparent 70%);animation-delay:-9s}
+@keyframes wowDrift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(6%,8%) scale(1.15)}}
+
+.wow-copy{position:relative;min-width:0}
+.wow-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;font:600 12px/1 Inter,sans-serif;letter-spacing:.02em;
+  color:#cfe6ff;background:rgba(61,169,252,.1);border:1px solid rgba(61,169,252,.28);margin-bottom:18px}
+.wow-live-dot{width:8px;height:8px;border-radius:50%;background:var(--wow-green);box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:wowPulse 1.8s infinite}
+@keyframes wowPulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}80%,100%{box-shadow:0 0 0 9px rgba(52,211,153,0)}}
+.wow-title{font:800 clamp(28px,4.1vw,48px)/1.08 Manrope,Sora,Inter,sans-serif;letter-spacing:-.025em;color:#f7f9ff;margin:0 0 16px;text-wrap:balance}
+.wow-sub{font:500 clamp(14px,1.45vw,16.5px)/1.6 Inter,sans-serif;color:#aab3d8;margin:0 0 24px;max-width:540px}
+.wow-cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+.wow-btn{appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border-radius:15px;
+  font:700 15px/1 Inter,sans-serif;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;-webkit-tap-highlight-color:transparent}
+.wow-btn:active{transform:scale(.97)}
+.wow-btn-primary{color:#fff;background:linear-gradient(135deg,#3d8bfd,#7c5cff);box-shadow:0 12px 30px rgba(92,110,255,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+.wow-btn-primary:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(92,110,255,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.wow-btn-primary span{transition:transform .18s}.wow-btn-primary:hover span{transform:translateX(4px)}
+.wow-btn-ghost{color:#e6ebff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.wow-btn-ghost:hover{background:rgba(255,255,255,.1)}
+.wow-chips{display:flex;flex-wrap:wrap;gap:8px}
+.wow-chips button{appearance:none;cursor:pointer;padding:8px 12px;border-radius:11px;font:500 12.5px/1.2 Inter,sans-serif;color:#9aa4cc;
+  background:rgba(255,255,255,.035);border:1px solid var(--wow-line);transition:border-color .2s,color .2s}
+.wow-chips button b{color:#e9edff;font-weight:700}
+.wow-chips button:hover{border-color:rgba(139,108,255,.5);color:#cdd4f5}
+
+/* ---------- LIVE DEMO (telefon) ---------- */
+.wow-demo{position:relative;display:flex;justify-content:center;min-width:0;perspective:1200px}
+.wow-phone{position:relative;width:min(100%,340px);border-radius:30px;padding:14px;background:linear-gradient(180deg,#141a37,#0b0f24);
+  border:1px solid rgba(150,170,255,.22);box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.025),inset 0 1px 0 rgba(255,255,255,.08);
+  transform:rotateY(-8deg) rotateX(4deg);transition:transform .6s ease;animation:wowFloat 7s ease-in-out infinite}
+.wow-demo:hover .wow-phone{transform:rotateY(0) rotateX(0)}
+@keyframes wowFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
+.wow-phone-head{display:flex;align-items:center;gap:10px;padding:4px 4px 12px;border-bottom:1px solid var(--wow-line)}
+.wow-avatar{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font:800 12px Manrope,sans-serif;color:#fff;background:linear-gradient(135deg,#3d8bfd,#8b6cff)}
+.wow-phone-name{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.wow-phone-name b{font:700 14px Inter,sans-serif;color:#f1f4ff}
+.wow-phone-name small{font:500 11.5px Inter,sans-serif;color:var(--wow-green)}
+.wow-phone-tag{font:800 10px/1 Inter,sans-serif;letter-spacing:.08em;padding:5px 7px;border-radius:7px;color:#ffd7dd;background:rgba(251,113,133,.16);border:1px solid rgba(251,113,133,.35)}
+.wow-chat{display:flex;flex-direction:column;gap:9px;min-height:262px;padding:14px 2px 10px}
+.wow-msg{max-width:88%;padding:10px 13px;border-radius:15px;font:600 14px/1.45 Inter,sans-serif}
+.wow-user{align-self:flex-end;color:#fff!important;-webkit-text-fill-color:#fff;background:linear-gradient(135deg,#3d8bfd,#6a5cff);border-bottom-right-radius:5px;font-family:"JetBrains Mono",monospace;animation:wowPop .35s ease both}
+.wow-steps{display:flex;flex-direction:column;gap:7px}
+.wow-step{align-self:flex-start;max-width:94%;display:flex;gap:9px;padding:9px 12px;border-radius:14px;border-bottom-left-radius:5px;
+  font:500 13px/1.45 Inter,sans-serif;color:#d9def6;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.06);animation:wowPop .35s ease both}
+.wow-step i{flex:none;font-style:normal;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;font:800 11px Inter,sans-serif;color:#0b0f24;background:var(--wow-blue)}
+.wow-step em{font-style:normal;font-family:"JetBrains Mono",monospace;color:#fff;font-weight:600}
+.wow-step.wow-tip{background:rgba(255,201,60,.09);border-color:rgba(255,201,60,.25);color:#ffe7a6}
+.wow-step.wow-tip i{background:var(--wow-gold)}
+.wow-answer{align-self:flex-start;display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;font:800 15px/1.2 "JetBrains Mono",monospace;
+  color:#c9ffe6;background:rgba(52,211,153,.13);border:1px solid rgba(52,211,153,.4);animation:wowPop .4s cubic-bezier(.2,1.6,.4,1) both}
+.wow-answer.show{display:inline-flex}
+.wow-typing{align-self:flex-start;display:inline-flex;gap:4px;padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.055)}
+.wow-typing span{width:6px;height:6px;border-radius:50%;background:#8c93b8;animation:wowDot 1s infinite}
+.wow-typing span:nth-child(2){animation-delay:.15s}.wow-typing span:nth-child(3){animation-delay:.3s}
+@keyframes wowDot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+@keyframes wowPop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.wow-phone-input{display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding:11px 12px 11px 15px;border-radius:15px;
+  font:500 13px Inter,sans-serif;color:#6f789f;background:rgba(255,255,255,.04);border:1px solid var(--wow-line)}
+.wow-phone-input i{font-style:normal;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#3d8bfd,#7c5cff)}
+.wow-float{position:absolute;padding:9px 13px;border-radius:13px;font:700 12.5px Inter,sans-serif;color:#eef2ff;white-space:nowrap;
+  background:rgba(20,26,56,.82);border:1px solid rgba(150,170,255,.25);backdrop-filter:blur(12px);box-shadow:0 14px 34px rgba(0,0,0,.4);animation:wowFloat 6s ease-in-out infinite}
+.wow-float-a{left:-4%;top:22%;color:#c9ffe6;animation-delay:-2s}
+.wow-float-b{right:-3%;bottom:16%;color:#ffe7a6;animation-delay:-4s}
+
+/* ---------- NEGA MATHLVL ---------- */
+.wow-why{padding:30px 28px;border-radius:24px;background:var(--wow-card);border:1px solid var(--wow-line)}
+.wow-section-kicker{font:800 11.5px/1 Inter,sans-serif;letter-spacing:.14em;color:var(--wow-blue);margin-bottom:12px}
+.wow-section-title{font:800 clamp(22px,3vw,34px)/1.15 Manrope,Sora,sans-serif;letter-spacing:-.02em;color:#f7f9ff;margin:0 0 22px}
+.wow-compare{border-radius:18px;overflow:hidden;border:1px solid var(--wow-line);background:rgba(5,8,22,.45)}
+.wow-row{display:grid;grid-template-columns:minmax(0,1fr) 108px 120px;align-items:center;gap:8px;padding:14px 18px;font:500 14px/1.4 Inter,sans-serif;color:#d4daf3;border-top:1px solid rgba(130,155,255,.09)}
+.wow-row:first-child{border-top:0}
+.wow-row>span:not(:first-child){text-align:center}
+.wow-row-head{font:800 12px/1 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7f88b0;background:rgba(255,255,255,.025)}
+.wow-row-head .wow-col-us{color:#fff}
+.wow-row>.wow-yes,.wow-row-head .wow-col-us{position:relative;background:linear-gradient(180deg,rgba(92,110,255,.16),rgba(92,110,255,.08));margin:-14px 0;padding:14px 0;align-self:stretch;display:grid;place-items:center}
+.wow-yes{color:var(--wow-green);font:800 18px Inter,sans-serif}
+.wow-no{color:#69708f;font:700 16px Inter,sans-serif}
+.wow-mid{color:#c7a74a;font:600 12.5px Inter,sans-serif}
+.wow-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.wow-card{appearance:none;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:18px;color:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--wow-line);transition:transform .2s,border-color .2s}
+.wow-card:hover{transform:translateY(-3px);border-color:rgba(139,108,255,.45)}
+.wow-card:active{transform:scale(.98)}
+.wow-card-ic{font-size:22px;margin-bottom:4px}
+.wow-card b{font:700 15px Inter,sans-serif;color:#f1f4ff}
+.wow-card small{font:500 13px/1.5 Inter,sans-serif;color:#97a0c6}
+
+/* ---------- O'RNATISH KARTASI ---------- */
+.wow-install{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;
+  background:linear-gradient(120deg,rgba(61,139,253,.16),rgba(139,108,255,.12));border:1px solid rgba(120,140,255,.28)}
+.wow-install[hidden]{display:none}
+.wow-install-icon{width:56px;height:56px;border-radius:15px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.wow-install-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.wow-install-copy b{font:700 15px Inter,sans-serif;color:#f4f6ff}
+.wow-install-copy small{font:500 12.5px/1.4 Inter,sans-serif;color:#a9b2d6}
+.wow-install-btn{min-height:42px;padding:0 18px;font-size:14px}
+.wow-install-btn[hidden]{display:none}
+.wow-install-help{grid-column:1/-1;font:500 13px/1.55 Inter,sans-serif;color:#b3bbdc}
+.wow-install-help summary{cursor:pointer;color:#cfd8ff;font-weight:600;list-style:none}
+.wow-install-help summary::-webkit-details-marker{display:none}
+.wow-install-help summary::after{content:" ›";display:inline-block;transition:transform .2s}
+.wow-install-help[open] summary::after{transform:rotate(90deg)}
+.wow-install-help p{margin:8px 0 0}
+
+/* ---------- ILOVA HISSI (barcha sahifalar) ---------- */
+html{-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:none}
+.panel.active.wow-enter{animation:wowPanelIn .32s cubic-bezier(.2,.8,.2,1) both!important}
+@keyframes wowPanelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.bottom-nav-item{transition:color .2s,background .2s,transform .15s}
+.bottom-nav-item:active{transform:scale(.92)}
+.bottom-nav-item.active svg{filter:drop-shadow(0 0 8px rgba(110,140,255,.65))}
+@media (display-mode:standalone){
+  .mathlvl-mobile-topbar{padding-top:env(safe-area-inset-top,0px)}
+  body{user-select:none;-webkit-user-select:none}
+  input,textarea,[contenteditable],.chat-col,.message,.msg,#solve-result,.wow-chat{user-select:text;-webkit-user-select:text}
+}
+
+/* ---------- MOBIL ---------- */
+@media (max-width:899px){
+  .wow-home{gap:16px;margin-bottom:18px}
+  .wow-hero{grid-template-columns:1fr;gap:22px;padding:24px 18px 22px;border-radius:22px}
+  .wow-pill{font-size:11.5px;margin-bottom:14px}
+  .wow-title{font-size:clamp(27px,7.6vw,36px)}
+  .wow-sub{font-size:14.5px;margin-bottom:18px}
+  .wow-cta-row{display:grid;grid-template-columns:1fr;gap:10px}
+  .wow-btn{width:100%;min-height:52px}
+  .wow-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
+  .wow-chips::-webkit-scrollbar{display:none}
+  .wow-chips button{flex:none}
+  .wow-phone{transform:none;width:100%;max-width:360px}
+  .wow-chat{min-height:248px}
+  .wow-float-a{left:0;top:-10px}
+  .wow-float-b{right:0;bottom:-12px}
+  .wow-why{padding:22px 16px;border-radius:22px}
+  .wow-row{grid-template-columns:minmax(0,1fr) 62px 66px;padding:12px 12px;font-size:13px;gap:6px}
+  .wow-row>.wow-yes,.wow-row-head .wow-col-us{margin:-12px 0;padding:12px 0}
+  .wow-row-head{font-size:10px;letter-spacing:.03em}
+  .wow-mid{font-size:11px}
+  .wow-cards{grid-template-columns:1fr;gap:10px}
+  .wow-card{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:12px;padding:15px}
+  .wow-card-ic{margin:0}
+  .wow-card small{flex-basis:100%}
+  .wow-install{grid-template-columns:auto minmax(0,1fr);padding:14px}
+  .wow-install-btn{grid-column:1/-1;width:100%}
+}
+
+/* ---------- YORUG' REJIM ---------- */
+html[data-theme="light"] .wow-hero{background:linear-gradient(160deg,#ffffff,#eef3ff);box-shadow:0 24px 60px rgba(30,50,110,.12)}
+html[data-theme="light"] .wow-title,html[data-theme="light"] .wow-section-title,html[data-theme="light"] .wow-card b,html[data-theme="light"] .wow-install-copy b{color:#121b36!important}
+html[data-theme="light"] .wow-sub,html[data-theme="light"] .wow-card small,html[data-theme="light"] .wow-install-copy small{color:#55618a}
+html[data-theme="light"] .wow-pill{color:#1f5fae}
+html[data-theme="light"] .wow-btn-ghost{color:#1c2747;background:rgba(20,40,90,.05);border-color:rgba(20,40,90,.14)}
+html[data-theme="light"] .wow-chips button{color:#55618a;background:#fff}
+html[data-theme="light"] .wow-chips button b{color:#121b36}
+html[data-theme="light"] .wow-why{background:#fff;box-shadow:0 18px 50px rgba(30,50,110,.08)}
+html[data-theme="light"] .wow-compare{background:#f7f9ff}
+html[data-theme="light"] .wow-row{color:#26304f}
+html[data-theme="light"] .wow-card{background:#f8faff}
+html[data-theme="light"] .wow-install-help,html[data-theme="light"] .wow-install-help summary{color:#33416b}
+
+@media (prefers-reduced-motion:reduce){
+  .wow-aurora i,.wow-phone,.wow-float,.wow-live-dot{animation:none!important}
+  .wow-phone{transform:none}
+}

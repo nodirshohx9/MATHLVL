@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MATHLVL — MATEMATIKA PLATFORMASI</title>
 <meta name="description" content="MATHLVL — matematika o‘rganish, Ustoz AI, Milliy sertifikat mock testlari va interaktiv kitoblar uchun platforma.">
 <link rel="canonical" href="https://mathlvl.com/">
@@ -52,7 +52,12 @@
 <link rel="stylesheet" id="mathlvl-mock-learning-review-style" href="/assets/app/mathlvl-mock-learning-review-style.css">
 <link rel="stylesheet" id="mathlvl-mock-selection-visibility" href="/assets/app/mathlvl-mock-selection-visibility.css">
 <link rel="stylesheet" id="mathlvl-mock-math-keyboard-toggle-fix" href="/assets/app/mathlvl-mock-math-keyboard-toggle-fix.css">
+<link rel="stylesheet" id="mathlvl-wow-home" href="/assets/app/wow-home.css">
 <link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mathlvl">
 <link rel="apple-touch-icon" href="/assets/install/icon-180.png">
 <script defer src="/assets/install/install.js"></script>
 </head>
@@ -168,57 +173,75 @@
   <section class="panel learning-page" id="panel-sat" aria-label="SAT Math"><div id="sat-dashboard"></div></section>
   <!-- ===== HOME / SOLVE ===== -->
   <section class="panel active" id="panel-home">
-    <div class="dash-welcome">
-      <h1 class="dash-title">Xush kelibsiz</h1>
-      <p class="dash-sub" id="dash-sub-text">Bugun nima o'rganishni davom ettiramiz?</p>
-    </div>
+    <div class="wow-home" id="wow-home">
+      <div class="wow-hero">
+        <div class="wow-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="wow-copy">
+          <div class="wow-pill"><span class="wow-live-dot"></span>Ustoz AI onlayn · o‘zbek tilida</div>
+          <h1 class="wow-title">Javobni emas — <span class="wow-grad">yechish yo‘lini</span> o‘rgatadigan matematika ilovasi</h1>
+          <p class="wow-sub">Masalani yozing yoki rasmga oling. Ustoz AI uni qadam-baqadam tushuntiradi, xatongizni topadi va keyingi safar eslab qoladi.</p>
+          <div class="wow-cta-row">
+            <button class="wow-btn wow-btn-primary" type="button" data-wow-action="solve">Bepul masala yechish <span aria-hidden="true">→</span></button>
+            <button class="wow-btn wow-btn-ghost" type="button" data-wow-target="teacher">Ustoz AI bilan gaplashish</button>
+          </div>
+          <div class="wow-chips">
+            <button type="button" data-wow-target="mocktest"><b>Milliy sertifikat</b> mock testlar</button>
+            <button type="button" data-wow-target="sat"><b>SAT Math</b> mashqlar</button>
+            <button type="button" data-wow-target="books"><b>Kitoblar</b> ichida AI</button>
+          </div>
+        </div>
 
-    <div class="dash-home-hero">
-      <div class="hero-copy">
-        <div class="hero-eyebrow">MATHLVL / O‘QUV PLATFORMASI</div>
-        <h2 class="hero-title">Matematikani bir tizimda o‘rganing.</h2>
-        <p class="hero-sub">Kitoblar, Ustoz AI va Milliy sertifikat mock testlari — bitta zamonaviy o‘quv muhitida.</p>
-        <div class="hero-trust-row" aria-label="Platforma imkoniyatlari">
-          <span>Kitoblar</span>
-          <span>Ustoz AI</span>
-          <span>Mock testlar</span>
+        <div class="wow-demo" aria-label="Ustoz AI masalani qanday yechishi namunasi">
+          <div class="wow-phone">
+            <div class="wow-phone-head">
+              <span class="wow-avatar">AI</span>
+              <span class="wow-phone-name"><b>Ustoz AI</b><small id="wow-demo-state">yechyapti…</small></span>
+              <span class="wow-phone-tag">LIVE</span>
+            </div>
+            <div class="wow-chat" id="wow-chat" aria-live="off">
+              <div class="wow-msg wow-user" id="wow-q">85² = ?</div>
+              <div class="wow-steps" id="wow-steps"></div>
+              <div class="wow-answer" id="wow-answer"></div>
+            </div>
+            <div class="wow-phone-input"><span>Masalangizni yozing…</span><i aria-hidden="true">↑</i></div>
+          </div>
+          <div class="wow-float wow-float-a" aria-hidden="true">✓ Xato topildi</div>
+          <div class="wow-float wow-float-b" aria-hidden="true">🧠 Eslab qoldim</div>
         </div>
       </div>
-      <div class="hero-product-preview" aria-label="MATHLVL asosiy bo‘limlari">
-        <div class="hpp-top">
-          <span class="hpp-status-dot"></span>
-          <span>MATHLVL workspace</span>
-          <span class="hpp-status">online</span>
+
+      <div class="wow-why" aria-labelledby="wow-why-title">
+        <div class="wow-section-kicker">NEGA AYNAN MATHLVL?</div>
+        <h2 class="wow-section-title" id="wow-why-title">Oddiy AI chat javob beradi.<br><span class="wow-grad">Mathlvl imtihonga tayyorlaydi.</span></h2>
+        <div class="wow-compare" role="table" aria-label="Mathlvl va oddiy AI chat taqqoslash">
+          <div class="wow-row wow-row-head" role="row"><span role="columnheader"></span><span role="columnheader" class="wow-col-us">Mathlvl</span><span role="columnheader">Oddiy AI chat</span></div>
+          <div class="wow-row" role="row"><span role="cell">Milliy sertifikat formatidagi mock testlar va natija tahlili</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
+          <div class="wow-row" role="row"><span role="cell">Sizni eslab qoladi: zaif mavzular, oldingi xatolar</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-mid">qisman</span></div>
+          <div class="wow-row" role="row"><span role="cell">Diagnostika va shaxsiy o‘quv yo‘li</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
+          <div class="wow-row" role="row"><span role="cell">Kitob ichida AI: o‘qiyotgan sahifangiz bo‘yicha savol</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
+          <div class="wow-row" role="row"><span role="cell">O‘zbek maktab dasturi va atamalarida tushuntirish</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-mid">qisman</span></div>
+          <div class="wow-row" role="row"><span role="cell">SAT Math mashqlari bir joyda</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
         </div>
-        <button class="hpp-metric hpp-link" type="button" data-home-target="books">
-          <span class="hpp-icon">
-            <svg class="nova-svg-icon" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>
-          </span>
-          <span class="hpp-copy"><b>Kitoblar</b><small>O‘qish va o‘rganish</small></span>
-          <span class="hpp-arrow">↗</span>
-        </button>
-        <button class="hpp-metric hpp-link" type="button" data-home-target="teacher">
-          <span class="hpp-icon">
-            <svg class="nova-svg-icon" viewBox="0 0 24 24"><path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1-4.1-1.4 4.1-1.4z"/></svg>
-          </span>
-          <span class="hpp-copy"><b>Ustoz AI</b><small>Qadam-baqadam tushuntirish</small></span>
-          <span class="hpp-arrow">↗</span>
-        </button>
-        <button class="hpp-metric hpp-link" type="button" data-home-target="mocktest">
-          <span class="hpp-icon">
-            <svg class="nova-svg-icon" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
-          </span>
-          <span class="hpp-copy"><b>Milliy sertifikat</b><small>Real formatdagi mock testlar</small></span>
-          <span class="hpp-arrow">↗</span>
-        </button>
+        <div class="wow-cards">
+          <button class="wow-card" type="button" data-wow-target="mocktest"><span class="wow-card-ic">📝</span><b>Real formatdagi mock</b><small>Vaqt bilan ishlang, ballingizni va xatolaringiz tahlilini darhol ko‘ring.</small></button>
+          <button class="wow-card" type="button" data-wow-target="learning"><span class="wow-card-ic">🎯</span><b>Sizga mos reja</b><small>Diagnostika qaysi mavzu zaifligini topadi va yo‘lingizni tuzadi.</small></button>
+          <button class="wow-card" type="button" data-wow-target="teacher"><span class="wow-card-ic">✨</span><b>24/7 shaxsiy ustoz</b><small>Tushunmaguningizcha boshqacha usulda qayta tushuntiradi.</small></button>
+        </div>
+      </div>
+
+      <div class="wow-install" id="install-app">
+        <img src="/assets/install/icon-192.png" alt="" width="56" height="56" class="wow-install-icon">
+        <div class="wow-install-copy">
+          <b>Mathlvl’ni ilova qilib o‘rnating</b>
+          <small>Bosh ekrandan bir bosishda, to‘liq ekranda ochiladi.</small>
+        </div>
+        <button type="button" class="wow-btn wow-btn-primary wow-install-btn" id="install-android" hidden>O‘rnatish</button>
+        <details class="wow-install-help"><summary>Qanday o‘rnataman?</summary>
+          <p><b>Android:</b> Chrome menyusi (⋮) → «Ilovani o‘rnatish» yoki «Bosh ekranga qo‘shish».</p>
+          <p><b>iPhone:</b> saytni Safari’da oching → Ulashish → «Bosh ekranga qo‘shish» → Qo‘shish.</p>
+        </details>
       </div>
     </div>
-
-    <details id="install-app" style="margin:1rem 0;line-height:1.6"><summary>Mathlvl’ni telefonga o‘rnatish</summary>
-<p>Android’da Chrome menyusidan «Ilovani o‘rnatish» yoki «Bosh ekranga qo‘shish»ni tanlang.</p>
-<button type="button" id="install-android" hidden>Android’ga o‘rnatish</button>
-<p>iPhone’da saytni Safari’da oching. Ulashish → Bosh ekranga qo‘shish → Qo‘shish. «Veb-ilova sifatida ochish» ko‘rinsa, uni yoqing.</p>
-<p>Kitoblar, testlar va Ustoz AI uchun internet kerak.</p></details>
     <div class="learning-home-entry"><div><strong>O‘zingizga mos yo‘ldan boshlang</strong><p>Diagnostika, shaxsiy reja va SAT Math mashqlari.</p></div><div class="learning-home-actions"><button class="learning-btn primary" type="button" data-home-target="learning">O‘quv yo‘lim →</button><button class="learning-btn" type="button" data-home-target="sat">SAT Math</button></div></div>
     <div class="dash-solve-section">
       <div class="solve-section-head">
@@ -888,6 +911,7 @@
 
 <dialog id="learning-dialog" class="learning-dialog" aria-labelledby="learning-dialog-title"></dialog>
 <script type="module" src="/assets/learning/learning.js"></script>
+<script id="mathlvl-wow-home-runtime" src="/assets/app/wow-home.js" defer></script>
 </body>
 </html>
 

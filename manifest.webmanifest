@@ -19,5 +19,45 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "description": "Ustoz AI, Milliy sertifikat mock testlari, SAT Math va interaktiv matematika kitoblari — o‘zbek tilida.",
+  "orientation": "portrait",
+  "categories": [
+    "education"
+  ],
+  "shortcuts": [
+    {
+      "name": "Ustoz AI",
+      "short_name": "Ustoz AI",
+      "url": "/?tab=teacher",
+      "icons": [
+        {
+          "src": "/assets/install/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Mock test",
+      "short_name": "Mock test",
+      "url": "/?tab=mocktest",
+      "icons": [
+        {
+          "src": "/assets/install/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "SAT Math",
+      "short_name": "SAT",
+      "url": "/?tab=sat",
+      "icons": [
+        {
+          "src": "/assets/install/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }
