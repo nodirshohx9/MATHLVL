@@ -146,7 +146,7 @@ function itemSource(item) {
 }
 
 function buildBatchPrompt(title, correct, total, answered, items, batchIndex, batchCount) {
-  return `Sen MATHLVL platformasidagi Ustoz AI matematika ustozisan.
+  return `Sen MATHLVL platformasidagi EDITH matematika ustozisan.
 O'zbek tilida, o'quvchiga tushunarli, ixcham va aniq yoz.
 Bu rasmiy BBA bali emas, faqat MATHLVL mock mashq natijasiga asoslangan o'quv tahlili.
 
@@ -230,7 +230,7 @@ async function analyzeBatch(apiKey, context, items, batchIndex, batchCount, dept
   // otherwise return an explicit section instead of silently ending the analysis.
   if (result.text) return result.text;
   const item = items[0];
-  return `### ${item.label}-savol — ${itemStatus(item) === 'TO_GRI' ? '✅ To‘g‘ri' : itemStatus(item) === 'JAVOBSIZ' ? '◻️ Javobsiz' : '❌ Xato'}\n\n**Savol:** ${item.question}\n\n**Sizning javobingiz:** ${item.given}\n\n**To‘g‘ri javob:** ${item.expected}\n\n**Yechish yo‘li:** Ustoz AI bu savol uchun to‘liq izohni vaqtincha tugata olmadi. Savolni alohida Ustoz AI’ga yuborib batafsil yechim olishingiz mumkin.`;
+  return `### ${item.label}-savol — ${itemStatus(item) === 'TO_GRI' ? '✅ To‘g‘ri' : itemStatus(item) === 'JAVOBSIZ' ? '◻️ Javobsiz' : '❌ Xato'}\n\n**Savol:** ${item.question}\n\n**Sizning javobingiz:** ${item.given}\n\n**To‘g‘ri javob:** ${item.expected}\n\n**Yechish yo‘li:** EDITH bu savol uchun to‘liq izohni vaqtincha tugata olmadi. Savolni alohida EDITH’ga yuborib batafsil yechim olishingiz mumkin.`;
 }
 
 async function mapWithConcurrency(values, concurrency, worker) {
@@ -272,7 +272,7 @@ function buildSummary(items, correct, total, answered) {
 
   lines.push('- Xato va javobsiz savollarni yechim yo‘li bilan yana bir marta mustaqil ishlab chiqing.');
   lines.push('- Keyin shu mavzulardan 5–10 ta o‘xshash mashq yeching va xatolarni qayta tekshiring.');
-  lines.push('- Qiyin savol qolsa, uni alohida Ustoz AI’ga yuborib qadam-baqadam tushuntirish oling.');
+  lines.push('- Qiyin savol qolsa, uni alohida EDITH’ga yuborib qadam-baqadam tushuntirish oling.');
   return lines.join('\n');
 }
 
@@ -359,10 +359,10 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('MOCK FEEDBACK XATOLIGI:', err);
     if (err?.message === 'AI_BUSY') {
-      return res.status(503).json({ error: 'Ustoz AI hozir band. Bir ozdan keyin yana urinib ko‘ring.' });
+      return res.status(503).json({ error: 'EDITH hozir band. Bir ozdan keyin yana urinib ko‘ring.' });
     }
     if (err?.message === 'AI_FAILED') {
-      return res.status(502).json({ error: 'Ustoz AI tahlilini olishda xatolik' });
+      return res.status(502).json({ error: 'EDITH tahlilini olishda xatolik' });
     }
     return res.status(500).json({ error: 'Server xatoligi' });
   }

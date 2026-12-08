@@ -1,0 +1,79 @@
+/* EDITH: voice-first welcome, live call dialog and chalkboard */
+.edith-mini-orb{background:radial-gradient(circle at 35% 30%,#b3a6ff,#6650ed 55%,#2b2470)!important;border:0!important;display:grid;place-items:center}
+.edith-mini-orb svg{width:60%;height:auto;fill:#0b0d1f;stroke:#0b0d1f;stroke-width:2}
+
+.edith-welcome{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:720px;margin:0 auto;padding:22px 18px 18px}
+.edith-welcome.is-hidden{display:none}
+.edith-welcome h3{font:800 clamp(25px,3vw,36px)/1.15 var(--font-display,Manrope,sans-serif);letter-spacing:-.035em;margin:0}
+.edith-welcome>p{max-width:540px;margin:12px 0 0;color:var(--text-dim);font-size:15px;line-height:1.6}
+.edith-orb-btn{position:relative;margin-top:22px;width:180px;height:180px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.edith-orb{position:relative;width:126px;height:126px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b3a6ff,#6650ed 55%,#2b2470);box-shadow:0 22px 64px rgba(102,80,237,.45);display:grid;place-items:center;transition:transform .2s}
+.edith-orb svg,.edith-live-orb svg{width:44%;height:auto;fill:#0b0d1f;stroke:#0b0d1f;stroke-width:2}
+.edith-orb-btn:hover .edith-orb{transform:scale(1.04)}
+.edith-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(143,120,255,.35);animation:edith-breathe 3.2s ease-in-out infinite}
+.edith-ring-2{inset:-20px;border-color:rgba(82,149,255,.18);animation-delay:.6s}
+@keyframes edith-breathe{0%,100%{transform:scale(.94);opacity:.5}50%{transform:scale(1.03);opacity:1}}
+.edith-voice-cta{margin-top:20px;display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 24px;border-radius:999px;border:0;background:linear-gradient(110deg,#468bff,#6650ed);color:#fff;font:600 15px var(--font-body,Inter,sans-serif);cursor:pointer;box-shadow:0 10px 30px rgba(71,85,243,.32)}
+.edith-voice-cta svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+.edith-voice-cta:hover{filter:brightness(1.1)}
+.edith-voice-note{margin-top:10px;font-size:12px;color:var(--text-dim)}
+.edith-or{display:flex;align-items:center;gap:12px;width:100%;margin:22px 0 14px;color:var(--text-dim);font-size:12px}
+.edith-or:before,.edith-or:after{content:'';flex:1;height:1px;background:var(--border)}
+#ai-welcome .edith-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%;max-width:none!important;margin:0!important}
+.edith-card{display:flex!important;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:16px 18px!important;border-radius:16px!important;border:1px solid rgba(82,149,255,.3)!important;background:rgba(37,92,186,.1)!important;color:var(--text)!important;cursor:pointer;min-height:auto!important}
+.edith-card small{font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#8fbcff}
+.edith-card b{font-size:15px;font-weight:600}
+.edith-card span{font-size:13px;color:var(--text-dim);line-height:1.45}
+.edith-card-amber{border-color:rgba(255,179,77,.3)!important;background:rgba(255,179,77,.06)!important}
+.edith-card-amber small{color:#ffc46b}
+.edith-orb-btn:focus-visible,.edith-voice-cta:focus-visible,.edith-card:focus-visible,.edith-ctl:focus-visible,.edith-live-ghost:focus-visible{outline:3px solid #73b7ff;outline-offset:3px}
+
+.edith-live{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:radial-gradient(circle at 50% 12%,rgba(102,80,237,.22),transparent 45%),#05070f;color:#eaf0ff;font-family:var(--font-body,Inter,sans-serif);z-index:10000}
+.edith-live::backdrop{background:#05070f}
+.edith-live-inner{height:100%;display:flex;flex-direction:column;box-sizing:border-box}
+.edith-live-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px clamp(16px,3vw,36px)}
+.edith-live-meta{display:flex;align-items:center;gap:10px;font-size:14px}
+.edith-live-meta span:last-child{color:#8794b5;font-variant-numeric:tabular-nums}
+.edith-live-dot{width:9px;height:9px;border-radius:50%;background:#28dba8;box-shadow:0 0 0 5px rgba(40,219,168,.18)}
+.edith-live[data-state=connecting] .edith-live-dot,.edith-live[data-state=error] .edith-live-dot{background:#ffb34d;box-shadow:0 0 0 5px rgba(255,179,77,.18)}
+.edith-live-ghost{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(105,145,255,.25);background:none;color:#eaf0ff;font:600 13px var(--font-body,Inter,sans-serif);cursor:pointer}
+.edith-live-body{flex:1;min-height:0;display:flex;gap:26px;padding:4px clamp(16px,3vw,36px) 12px}
+.edith-live-side{flex:0 0 360px;display:flex;flex-direction:column;align-items:center;text-align:center;min-height:0}
+.edith-live-orb-wrap{position:relative;width:170px;height:170px;margin-top:10px}
+.edith-live-orb{position:relative;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b3a6ff,#6650ed 55%,#2b2470);box-shadow:0 26px 80px rgba(102,80,237,.5);display:grid;place-items:center}
+.edith-halo{position:absolute;inset:-24px;border-radius:50%;border:1px solid rgba(143,120,255,.3);opacity:0}
+.edith-live[data-state=speaking] .edith-halo{animation:edith-halo 2.2s ease-out infinite}
+.edith-live[data-state=listening] .edith-live-orb{box-shadow:0 0 0 8px rgba(82,149,255,.18),0 26px 80px rgba(102,80,237,.45)}
+@keyframes edith-halo{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.edith-wave{display:flex;align-items:center;gap:5px;height:34px;margin-top:28px;opacity:.35}
+.edith-wave span{width:5px;height:12px;border-radius:5px;background:#a99bff}
+.edith-live[data-state=speaking] .edith-wave{opacity:1}
+.edith-live[data-state=speaking] .edith-wave span{animation:edith-wave 1.1s ease-in-out infinite}
+.edith-wave span:nth-child(2){animation-delay:.1s!important}.edith-wave span:nth-child(3){animation-delay:.2s!important}.edith-wave span:nth-child(4){animation-delay:.3s!important}.edith-wave span:nth-child(5){animation-delay:.4s!important}.edith-wave span:nth-child(6){animation-delay:.5s!important}.edith-wave span:nth-child(7){animation-delay:.6s!important}
+@keyframes edith-wave{0%,100%{height:10px}50%{height:32px}}
+.edith-live-status{margin:12px 0 0;font-size:14px;font-weight:600;color:#b9b0ff;min-height:20px}
+.edith-live[data-state=error] .edith-live-status{color:#ffc46b}
+.edith-captions{width:100%;margin-top:20px;display:flex;flex-direction:column;gap:10px;overflow:auto;text-align:left;min-height:0}
+.edith-caption{padding:11px 14px;border-radius:14px;font-size:14px;line-height:1.55;border:1px solid rgba(143,120,255,.3)}
+.edith-caption.is-user{background:rgba(26,42,85,.6);border-color:transparent}
+.edith-caption span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#c4bbff;margin-bottom:3px}
+.edith-caption.is-user span{color:#8fbcff}
+.edith-board-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.edith-board-head{display:flex;justify-content:space-between;align-items:center}
+.edith-board-head h2{margin:0;font:700 18px var(--font-display,Manrope,sans-serif);letter-spacing:-.02em}
+.edith-board{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:18px;background:radial-gradient(ellipse at 25% 15%,rgba(255,255,255,.05),transparent 55%),radial-gradient(ellipse at 80% 90%,rgba(0,0,0,.25),transparent 60%),#16302a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 0 60px rgba(0,0,0,.35);overflow:hidden}
+.edith-board svg{width:100%;height:100%;max-height:100%}
+.edith-chalk-text{font-family:Caveat,'Comic Sans MS',cursive;font-weight:600}
+.edith-board-layer .is-erasing{transition:opacity .3s;opacity:0}
+.edith-live-controls{display:flex;justify-content:center;align-items:center;gap:18px;padding:14px 16px 26px}
+.edith-ctl{width:56px;height:56px;border-radius:50%;border:1px solid rgba(105,145,255,.25);background:#0f1730;display:grid;place-items:center;cursor:pointer;color:#eaf0ff}
+.edith-ctl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.edith-mic-off{display:none}
+.edith-ctl[aria-pressed=true]{background:#2a1320;border-color:rgba(255,120,140,.4);color:#ffb3c7}
+.edith-ctl[aria-pressed=true] .edith-mic-off{display:inline}
+.edith-ctl-end{width:68px;height:68px;border:0;background:#e5484d;box-shadow:0 10px 30px rgba(229,72,77,.35)}
+.edith-ctl-end svg{width:28px;height:28px;fill:#fff;stroke:none}
+@media(max-width:900px){.edith-live-body{flex-direction:column;gap:14px;overflow:auto}.edith-live-side{flex:0 0 auto}.edith-live-orb-wrap{width:110px;height:110px}.edith-wave{margin-top:16px}.edith-captions{max-height:150px}.edith-board{flex:0 0 auto;aspect-ratio:5/3}}
+@media(max-width:560px){#ai-welcome .edith-cards{grid-template-columns:1fr!important}.edith-orb-btn{width:170px;height:170px}.edith-orb{width:118px;height:118px}}
+@media(prefers-reduced-motion:reduce){.edith-ring,.edith-halo,.edith-wave span{animation:none!important}}
+html[data-theme=light] .edith-card small{color:#225cbc}html[data-theme=light] .edith-card-amber small{color:#8a5a12}

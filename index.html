@@ -14,21 +14,21 @@ if(q.has('logged_in')||q.has('redeem')||localStorage.getItem('mathlvl_signed_in'
 d.classList.add('ml-landing-on')}catch(e){}})();
 </script>
 <title>MATHLVL — MATEMATIKA PLATFORMASI</title>
-<meta name="description" content="MATHLVL — matematika o‘rganish, Ustoz AI, Milliy sertifikat mock testlari va interaktiv kitoblar uchun platforma.">
+<meta name="description" content="MATHLVL — matematika o‘rganish, EDITH, Milliy sertifikat mock testlari va interaktiv kitoblar uchun platforma.">
 <link rel="canonical" href="https://mathlvl.com/">
 <meta name="theme-color" content="#0A0E1F">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MATHLVL">
 <meta property="og:title" content="MATHLVL — MATEMATIKA PLATFORMASI">
-<meta property="og:description" content="Ustoz AI, Milliy sertifikat mock testlari va interaktiv matematika kitoblari — barchasi MATHLVL’da.">
+<meta property="og:description" content="EDITH, Milliy sertifikat mock testlari va interaktiv matematika kitoblari — barchasi MATHLVL’da.">
 <meta property="og:url" content="https://mathlvl.com/">
 <meta property="og:image" content="https://mathlvl.com/mathlvl-logo.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MATHLVL — MATEMATIKA PLATFORMASI">
-<meta name="twitter:description" content="Ustoz AI, Milliy sertifikat mock testlari va interaktiv matematika kitoblari.">
+<meta name="twitter:description" content="EDITH, Milliy sertifikat mock testlari va interaktiv matematika kitoblari.">
 <meta name="twitter:image" content="https://mathlvl.com/mathlvl-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/assets/app/main.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js" defer></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" media="print" onload="this.media='all'">
@@ -531,15 +531,10 @@ d.classList.add('ml-landing-on')}catch(e){}})();
   <section class="panel" id="panel-teacher">
     <div class="ai-page-heading">
       <div class="ai-header-brand">
-        <div class="ai-page-heading-icon" aria-hidden="true">
-          <svg class="nova-svg-icon" viewBox="0 0 24 24">
-            <path d="m12 3 1.25 3.75L15 8.5l-3.75 1.25L10 13.5 8.75 9.75 5 8.5l3.75-1.25z"/>
-            <path d="m18.2 13.5.75 2.05 2.05.75-2.05.75-.75 2.05-.75-2.05-2.05-.75 2.05-.75z"/>
-          </svg>
-        </div>
+        <div class="ai-page-heading-icon edith-mini-orb" aria-hidden="true"><svg viewBox="0 0 34 18"><rect x="2" y="3" width="12" height="9" rx="4"/><rect x="20" y="3" width="12" height="9" rx="4"/><path d="M14 6h6"/></svg></div>
         <div class="ai-page-heading-copy">
-          <div class="ai-page-heading-topline">MATHLVL AI</div>
-          <h2 class="sec-title" id="panel-teacher-title">Ustoz AI</h2>
+          <div class="ai-page-heading-topline">MATHLVL</div>
+          <h2 class="sec-title" id="panel-teacher-title">EDITH</h2>
           <p class="sec-sub" id="panel-teacher-sub">Matematika uchun aqlli yordamchi.</p>
         </div>
       </div>
@@ -549,40 +544,31 @@ d.classList.add('ml-landing-on')}catch(e){}})();
         <div class="chat-col">
           <div class="memory-toolbar"><span id="memory-status" role="status">Suhbat xotirasi</span><button id="memory-clear" type="button">Suhbatni tozalash</button></div>
           <div class="chat-window" id="chat-window">
-            <div class="ai-welcome" id="ai-welcome">
-              <div class="ai-orb" aria-hidden="true">
-                <div class="ai-orb-core">
-                  <svg class="nova-svg-icon" viewBox="0 0 24 24">
-                    <path d="m12 2.8 1.5 4.45L18 8.75l-4.5 1.5L12 14.7l-1.5-4.45L6 8.75l4.5-1.5z"/>
-                    <path d="m18.2 14 .75 2.05 2.05.75-2.05.75-.75 2.05-.75-2.05-2.05-.75 2.05-.75z"/>
-                  </svg>
-                </div>
-              </div>
-
-              <div class="ai-welcome-kicker">YOUR MATH WORKSPACE</div>
-              <h3>Bugun nimani o‘rganamiz?</h3>
-              <p>Masala yuboring, mavzuni tushuntirishni so‘rang yoki saytdagi kitoblardan kerakli mavzuni toping.</p>
-
-              <div class="quick-prompts ai-prompt-grid" id="quick-prompts">
-                <button class="chip-btn" data-prompt="Menga matematika mavzusini sodda va misollar bilan tushuntir. Avval qaysi mavzuni o‘rganmoqchi ekanimni so‘ra.">
-                  <span class="ai-prompt-icon">
-                    <svg viewBox="0 0 24 24"><path d="M5 17 10 7l4 10 5-10"/><path d="M4 20h16"/></svg>
-                  </span>
-                  <span><b>Mavzuni tushuntir</b><small>Qoida + yechilgan misol</small></span>
-                  <span class="ai-prompt-arrow">↗</span>
+            <div class="ai-welcome edith-welcome" id="ai-welcome">
+              <h3 id="edith-greeting">Bugun nimani tushunamiz?</h3>
+              <p>Gapiring, xuddi ustoz bilan gaplashgandek. EDITH ovoz bilan javob beradi va yechimni doskada chizib tushuntiradi.</p>
+              <button type="button" class="edith-orb-btn" data-edith-voice-start aria-label="EDITH bilan ovozli suhbatni boshlash">
+                <span class="edith-ring" aria-hidden="true"></span><span class="edith-ring edith-ring-2" aria-hidden="true"></span>
+                <span class="edith-orb" aria-hidden="true"><svg viewBox="0 0 34 18"><rect x="2" y="3" width="12" height="9" rx="4"/><rect x="20" y="3" width="12" height="9" rx="4"/><path d="M14 6h6"/></svg></span>
+              </button>
+              <button type="button" class="edith-voice-cta" data-edith-voice-start>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+                <span>Gaplashishni boshlash</span>
+              </button>
+              <small class="edith-voice-note">O‘zbek tilida · istalgan payt gapini bo‘lib, savol bera olasiz</small>
+              <div class="edith-or"><span>yoki pastda yozing</span></div>
+              <div class="quick-prompts edith-cards" id="quick-prompts">
+                <button class="chip-btn edith-card" id="edith-card-topic" data-prompt="Menga matematika mavzusini sodda va misollar bilan tushuntir. Avval qaysi mavzuni o‘rganmoqchi ekanimni so‘ra.">
+                  <small>MAVZUNI TUSHUNISH</small><b>Mavzuni tushuntir</b><span>Qoida va yechilgan misol bilan</span>
                 </button>
-                <button class="chip-btn" data-prompt="Menga algebra bo‘yicha bitta masala ber va keyin yechimimni tekshir">
-                  <span class="ai-prompt-icon">
-                    <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/><circle cx="12" cy="12" r="9"/></svg>
-                  </span>
-                  <span><b>Mashq qilamiz</b><small>Masala va tekshiruv</small></span>
-                  <span class="ai-prompt-arrow">↗</span>
+                <button class="chip-btn edith-card edith-card-amber" id="edith-card-practice" data-prompt="Menga algebra bo‘yicha bitta masala ber va keyin yechimimni tekshir">
+                  <small>MASHQ</small><b>Mashq qilamiz</b><span>Masala beraman, yechimingizni tekshiraman</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <div class="ai-composer-zone">
+<div class="ai-composer-zone">
             <div id="chat-image-preview" style="display:none;"></div>
             <div class="chat-input-wrap">
               <textarea id="chat-input" placeholder="Mavzu, masala yoki kitob haqida yozing..." rows="1"></textarea>
@@ -628,7 +614,7 @@ d.classList.add('ml-landing-on')}catch(e){}})();
 
                 <p class="book-detail-description">
                   Kitobni brauzer ichida toza o‘qish rejimida oching. Sahifalar bo‘yicha yuring,
-                  kerakli joyni belgilang va Ustoz AI’dan shu kitob bo‘yicha yordam oling.
+                  kerakli joyni belgilang va EDITH’dan shu kitob bo‘yicha yordam oling.
                 </p>
 
                 <div class="book-detail-actions">
@@ -662,7 +648,7 @@ d.classList.add('ml-landing-on')}catch(e){}})();
                 </button>
                 <button class="ai-desktop-btn" id="ai-desktop-btn">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.3 3.9L17 8.2l-3.7 1.3L12 13.4l-1.3-3.9L7 8.2l3.7-1.3z"/><path d="m18.5 14 .7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>
-                  <span>Ustoz AI</span>
+                  <span>EDITH</span>
                 </button>
               </div>
               <button class="reader-menu-button" id="reader-menu-btn" title="Ko'proq" aria-label="Ko'proq">
@@ -713,7 +699,7 @@ d.classList.add('ml-landing-on')}catch(e){}})();
               <div class="ai-panel-backdrop" id="ai-sheet-backdrop"></div>
               <div class="ai-panel" id="ai-sheet">
                 <div class="ai-panel-header">
-                  <span id="ai-sheet-title">Ustoz AI</span>
+                  <span id="ai-sheet-title">EDITH</span>
                   <button class="icon-btn" id="ai-sheet-close" aria-label="Yopish">✕</button>
                 </div>
                 <div class="ai-sheet-chat" id="ai-sheet-chat">
@@ -814,7 +800,7 @@ d.classList.add('ml-landing-on')}catch(e){}})();
           <div class="profile-ai-usage-copy">
             <span class="teacher-ai-usage-kicker">MATHLVL AI</span>
             <h3>Kunlik umumiy limit</h3>
-            <p>Misol yechish va Ustoz AI so‘rovlari bitta hisoblagichdan foydalanadi.</p>
+            <p>Misol yechish va EDITH so‘rovlari bitta hisoblagichdan foydalanadi.</p>
           </div>
           <div class="profile-ai-usage-total"><strong id="profile-ai-usage-remaining">—</strong><span>so‘rov qoldi</span></div>
         </div>
@@ -875,7 +861,7 @@ d.classList.add('ml-landing-on')}catch(e){}})();
       <div id="current-plan-note" style="display:none;"></div>
       <div class="plan-ai-limit-panel" id="plan-ai-usage-copy">
         <div class="plan-ai-limit-icon" aria-hidden="true">✦</div>
-        <div><strong>Kunlik umumiy AI limiti</strong><p>Free: kuniga 100 ta, Plus: 250 ta. Misol yechish va Ustoz AI so‘rovlari birgalikda sanaladi; limit 05:00 da yangilanadi.</p></div>
+        <div><strong>Kunlik umumiy AI limiti</strong><p>Free: kuniga 100 ta, Plus: 250 ta. Misol yechish va EDITH so‘rovlari birgalikda sanaladi; limit 05:00 da yangilanadi.</p></div>
       </div>
 
       <div class="plan-toggle">
@@ -888,7 +874,7 @@ d.classList.add('ml-landing-on')}catch(e){}})();
         <ul class="plan-benefits">
           <li>✓ Plus kutubxonasi</li>
           <li>✓ Plus kitoblarni o‘qish</li>
-          <li>✓ Mock testdan keyingi Ustoz AI tahlili</li>
+          <li>✓ Mock testdan keyingi EDITH tahlili</li>
           <li>✓ Premium o'quv materiallari</li>
         </ul>
         <button class="glow-btn" id="plan-purchase-btn" style="width:100%;">Tanlash</button>
@@ -1004,7 +990,7 @@ d.classList.add('ml-landing-on')}catch(e){}})();
         <span class="help-ic gold">
           <svg class="nova-svg-icon" viewBox="0 0 24 24"><path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1-4.1-1.4 4.1-1.4z"/></svg>
         </span>
-        <span><b>Ustoz AI nima qiladi?</b><small>Masala va mavzularni qadam-baqadam tushuntiradi.</small></span>
+        <span><b>EDITH nima qiladi?</b><small>Masala va mavzularni qadam-baqadam tushuntiradi.</small></span>
         <span class="help-arrow">›</span>
       </button>
 
@@ -1171,6 +1157,32 @@ d.classList.add('ml-landing-on')}catch(e){}})();
 <script id="mathlvl-mock-math-keyboard-toggle-fix-runtime" src="/assets/app/mathlvl-mock-math-keyboard-toggle-fix-runtime.js" defer></script>
 
 <dialog id="learning-dialog" class="learning-dialog" aria-labelledby="learning-dialog-title"></dialog>
+<dialog class="edith-live" id="edith-live" aria-labelledby="edith-live-title" data-state="connecting">
+  <div class="edith-live-inner">
+    <header class="edith-live-top">
+      <div class="edith-live-meta"><span class="edith-live-dot" aria-hidden="true"></span><strong id="edith-live-title">Jonli suhbat</strong><span id="edith-live-timer">00:00</span></div>
+      <button type="button" class="edith-live-ghost" data-edith-voice-text>Yozuvga o‘tish</button>
+    </header>
+    <div class="edith-live-body">
+      <section class="edith-live-side" aria-label="EDITH holati">
+        <div class="edith-live-orb-wrap" aria-hidden="true"><span class="edith-halo"></span><div class="edith-live-orb"><svg viewBox="0 0 34 18"><rect x="2" y="3" width="12" height="9" rx="4"/><rect x="20" y="3" width="12" height="9" rx="4"/><path d="M14 6h6"/></svg></div></div>
+        <div class="edith-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <p class="edith-live-status" id="edith-live-status" role="status">Ulanmoqda…</p>
+        <div class="edith-captions" id="edith-captions" aria-live="polite"></div>
+      </section>
+      <section class="edith-board-wrap" aria-labelledby="edith-board-title">
+        <div class="edith-board-head"><h2 id="edith-board-title">Doska</h2><button type="button" class="edith-live-ghost edith-board-clear" data-edith-board-clear>Tozalash</button></div>
+        <div class="edith-board"><svg id="edith-board-svg" viewBox="0 0 1000 600" role="img" aria-label="EDITH doskasi: EDITH gapirayotganda shu yerga yozadi va chizadi"></svg></div>
+      </section>
+    </div>
+    <footer class="edith-live-controls">
+      <button type="button" class="edith-ctl" data-edith-mic aria-pressed="false" aria-label="Mikrofonni o‘chirish"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="edith-mic-off" d="M4 4l16 16"/></svg></button>
+      <button type="button" class="edith-ctl edith-ctl-end" data-edith-voice-end aria-label="Suhbatni tugatish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5c4.7-4 12.3-4 17 0l-1.8 2.6a1 1 0 0 1-1.3.3l-2.6-1.4a1 1 0 0 1-.5-1V12.5a10.6 10.6 0 0 0-4.6 0V14a1 1 0 0 1-.5 1l-2.6 1.4a1 1 0 0 1-1.3-.3z"/></svg></button>
+    </footer>
+  </div>
+</dialog>
+<link rel="stylesheet" href="/assets/edith/edith.css?v=1">
+<script type="module" src="/assets/edith/voice.js?v=1"></script>
 <script type="module" src="/assets/learning/learning.js"></script>
 <script type="module" src="/assets/home/home.js"></script>
 <script src="/assets/shell/shell.js" defer></script>

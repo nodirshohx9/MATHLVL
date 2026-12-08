@@ -71,7 +71,7 @@ export default async function handler(request) {
   if (request.method !== 'POST') return jsonResponse({ error: "Faqat POST so'rovlar qabul qilinadi" }, 405);
 
   const session = await verifySession(request);
-  if (!session) return jsonResponse({ error: 'Ustoz AI uchun avval tizimga kiring.' }, 401);
+  if (!session) return jsonResponse({ error: 'EDITH uchun avval tizimga kiring.' }, 401);
 
   let body;
   try { body = await request.json(); }
@@ -182,8 +182,8 @@ export default async function handler(request) {
         sendRaw('data: [DONE]\n\n');
       } catch (err) {
         const message = err?.name === 'AbortError'
-          ? 'Ustoz AI javobi kechikdi. Qayta urinib ko‘ring.'
-          : (err?.message || 'Ustoz AI bilan ulanishda xatolik.');
+          ? 'EDITH javobi kechikdi. Qayta urinib ko‘ring.'
+          : (err?.message || 'EDITH bilan ulanishda xatolik.');
         sendEvent({ error: message });
         sendRaw('data: [DONE]\n\n');
       } finally {

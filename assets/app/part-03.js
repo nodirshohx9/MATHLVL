@@ -17,7 +17,7 @@
         <ul>
           <li><b>Davom etish:</b> oxirgi o‘qigan kitobingiz ochilgan joyidan davom etadi.</li>
           <li><b>Kutubxona:</b> barcha mavjud matematika kitoblariga olib boradi.</li>
-          <li><b>Ustoz AI:</b> savol berish va tushuntirish olish bo‘limini ochadi.</li>
+          <li><b>EDITH:</b> savol berish va tushuntirish olish bo‘limini ochadi.</li>
           <li><b>Mock test:</b> Milliy sertifikat testlariga olib boradi.</li>
           <li><b>Masala yechish:</b> masalani matn yoki rasm orqali yuborib, bosqichma-bosqich yechim olish uchun ishlaydi.</li>
         </ul>`
@@ -31,14 +31,14 @@
           <li>Kitobni ochib sahifalar bo‘ylab harakatlanasiz.</li>
           <li>Sahifa raqami orqali kerakli joyga tez o‘tasiz.</li>
           <li>Qalam va o‘chirg‘ich vositalari bilan sahifaga belgi qo‘yishingiz mumkin.</li>
-          <li>Kitob ichidagi <b>Ustoz AI</b> orqali ochilgan mavzu bo‘yicha yordam olasiz.</li>
+          <li>Kitob ichidagi <b>EDITH</b> orqali ochilgan mavzu bo‘yicha yordam olasiz.</li>
           <li>O‘qish progressi saqlanadi va keyin davom ettirish mumkin.</li>
         </ul>`
     },
     ai: {
-      title: "Ustoz AI nima qiladi?",
+      title: "EDITH nima qiladi?",
       html: `
-        <p>Ustoz AI — matematika bo‘yicha yordamchi. U tayyor javobni shunchaki ko‘rsatishdan ko‘ra, yechimni tushuntirishga yordam beradi.</p>
+        <p>EDITH — matematika bo‘yicha yordamchi. U tayyor javobni shunchaki ko‘rsatishdan ko‘ra, yechimni tushuntirishga yordam beradi.</p>
         <ul>
           <li>Masalani qadam-baqadam yechib tushuntiradi.</li>
           <li>Formula va mavzularni sodda tilda izohlaydi.</li>
@@ -83,7 +83,7 @@
             <h4>Bepul</h4>
             <ul>
               <li>Bepul kitob va materiallar</li>
-              <li>Ustoz AI’dan asosiy foydalanish</li>
+              <li>EDITH’dan asosiy foydalanish</li>
               <li>Mavjud bepul mock testlar</li>
               <li>Asosiy o‘qish vositalari</li>
             </ul>
@@ -92,7 +92,7 @@
             <h4>MATHLVL Plus</h4>
             <ul>
               <li>Premium kitob va materiallarga kirish</li>
-              <li>Ustoz AI uchun kengaytirilgan imkoniyatlar</li>
+              <li>EDITH uchun kengaytirilgan imkoniyatlar</li>
               <li>Plus uchun ochilgan mock testlar</li>
               <li>Yangi premium funksiyalarga kirish</li>
             </ul>

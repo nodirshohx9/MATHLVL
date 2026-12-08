@@ -22,7 +22,7 @@
     button.addEventListener('click', focusSolver);
   });
 
-  /* ---------- Jonli demo: Ustoz AI masalani qadam-baqadam yechadi ---------- */
+  /* ---------- Jonli demo: EDITH masalani qadam-baqadam yechadi ---------- */
   const DEMOS = [
     { q: '85² = ?', steps: [
       ['1', 'Oxiri <em>5</em> bo‘lgan son: oldingi raqamni keyingisiga ko‘paytiramiz → <em>8 · 9 = 72</em>'],

@@ -517,7 +517,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' && req.query.action === 'topic-search') {
       const auth = getAuth(req);
-      if (!auth.user) return res.status(401).json({ error: 'Ustoz AI uchun avval tizimga kiring.' });
+      if (!auth.user) return res.status(401).json({ error: 'EDITH uchun avval tizimga kiring.' });
 
       const query = String(req.body?.query || '').trim().slice(0, 500);
       if (query.length < 2) return res.status(400).json({ error: 'Mavzuni yozing' });

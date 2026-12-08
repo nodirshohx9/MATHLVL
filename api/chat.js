@@ -4,6 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback } from '../lib/gemini-request.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, mintTicket, resolveVoice, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -63,6 +64,52 @@ function toGeminiParts(content) {
   return [{ text: String(content || '') }];
 }
 
+async function voiceHandler(req, res, action){
+  res.setHeader('Cache-Control','private, no-store');
+  if(req.method !== 'POST') return res.status(405).json({error:'Faqat POST so‘rovi qabul qilinadi'});
+  if(req.headers.origin && req.headers.origin !== `https://${req.headers.host}`) return res.status(403).json({error:'Forbidden'});
+  const session = verifySession(req);
+  if(!session) return res.status(401).json({error:'Ovozli suhbat uchun hisobingizga kiring.'});
+  const voiceKey = process.env.VOICELAB_API_KEY;
+  if(!voiceKey) return res.status(503).json({error:'not_configured', message:'Ovozli suhbat hali sozlanmagan.'});
+  try{
+    if(action === 'voice-session'){
+      const id = crypto.createHash('sha256').update(String(session.email).toLowerCase()).digest('hex').slice(0,32);
+      const key = `mathlvl:voice:sess:${id}:${voiceDayKey()}`;
+      const count = Number(await redisCommand(['INCR', key])) || 0;
+      if(count === 1) await redisCommand(['EXPIRE', key, 172800]);
+      if(count > VOICE_SESSIONS_PER_DAY) return res.status(429).json({error:'Bugungi ovozli suhbatlar soni tugadi. Ertaga davom etamiz yoki yozma chatdan foydalaning.'});
+      const stt = await mintTicket(voiceKey, 'stt');
+      return res.status(200).json({ stt });
+    }
+    const input = validateTurnInput(req.body);
+    if(input.error) return res.status(400).json({error:input.error});
+    const apiKey = process.env.GEMINI_API_KEY;
+    if(!apiKey) return res.status(500).json({error:'Server sozlanmagan.'});
+    let usage;
+    try { usage = await consumeAiUsage(session.email); }
+    catch { return res.status(503).json({error:'AI limiti vaqtincha olinmadi.'}); }
+    if(!usage.ok) return res.status(usage.status).json({error:usage.message});
+    const [upstream, voice] = await Promise.all([
+      requestGeminiWithFallback(apiKey, {
+        contents: turnContents(input),
+        systemInstruction: { parts: [{ text: VOICE_SYSTEM }] },
+        generationConfig: { maxOutputTokens: 3000, temperature: 0.5, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } }
+      }),
+      resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' })
+    ]);
+    if(!upstream?.response?.ok) return res.status(503).json({error:'EDITH hozir band. Bir oz kutib qayta ayting.'});
+    const text = (upstream.data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+    const segments = sanitizeTurn(text);
+    if(!segments.length) return res.status(502).json({error:'EDITH javobini tushunib bo‘lmadi. Qayta ayting.'});
+    const tts = await Promise.all(segments.map(() => mintTicket(voiceKey, 'tts')));
+    return res.status(200).json({ segments, voiceId: voice.id, model: process.env.VOICELAB_MODEL || '', tts });
+  }catch(error){
+    console.error('VOICE_ERROR', action, error?.status || '', error?.code || '', error?.message || error);
+    return res.status(503).json({error:'Ovozli xizmat bilan ulanib bo‘lmadi. Qayta urinib ko‘ring.'});
+  }
+}
+
 export default async function handler(req, res) {
   if(req.query?.action === 'usage'){
     res.setHeader('Cache-Control','private, no-store, max-age=0');
@@ -84,10 +131,14 @@ export default async function handler(req, res) {
     catch{return res.status(503).json({error:'Suhbat xotirasi hozir mavjud emas.'});}
   }
 
+  if(req.query?.action === 'voice-session' || req.query?.action === 'voice-turn'){
+    return voiceHandler(req, res, req.query.action);
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ error: "Faqat POST so'rovlar qabul qilinadi" });
 
   const session = verifySession(req);
-  if (!session) return res.status(401).json({ error: 'Ustoz AI uchun avval tizimga kiring.' });
+  if (!session) return res.status(401).json({ error: 'EDITH uchun avval tizimga kiring.' });
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(500).json({ error: 'Server sozlanmagan: GEMINI_API_KEY topilmadi' });
@@ -159,7 +210,7 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error('CHAT_API_ERROR:', err);
-    return res.status(500).json({ error: 'Ustoz AI vaqtincha javob bera olmadi. Qayta urinib ko‘ring.' });
+    return res.status(500).json({ error: 'EDITH vaqtincha javob bera olmadi. Qayta urinib ko‘ring.' });
   }
 }
 

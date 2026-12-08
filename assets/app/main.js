@@ -20,7 +20,7 @@ function activateTab(tab){
     panel.classList.add('active');
     panel.classList.toggle('view-books', tab === 'books');
     panel.classList.toggle('view-teacher', tab === 'teacher');
-    document.getElementById('panel-teacher-title').textContent = tab === 'books' ? 'Kitoblar' : 'Ustoz AI';
+    document.getElementById('panel-teacher-title').textContent = tab === 'books' ? 'Kitoblar' : 'EDITH';
     document.getElementById('panel-teacher-sub').textContent = tab === 'books'
       ? "Matematika kitoblaridan birini tanlab o'qishni boshlang."
       : "Savol bering, birga tushuning va mashq qiling.";
@@ -102,8 +102,8 @@ async function refreshAiUsage(){
       if(count) count.textContent = `Bugun ${data.dailyUsed} / ${data.dailyLimit} ta umumiy AI so‘rovi ishlatildi`;
       if(plan) plan.textContent = data.isPlus ? 'MATHLVL PLUS · 250 TA / KUN' : 'MATHLVL FREE · 100 TA / KUN';
       if(access) access.textContent = data.isPlus
-        ? 'Misol yechish, Ustoz AI, kitob ichidagi yordam va mock tahlili shu umumiy limitdan sarflanadi.'
-        : 'Misol yechish va Ustoz AI shu limitdan sarflanadi. Kitob ichidagi AI yordam va mock tahlili Plus tarifida ochiladi.';
+        ? 'Misol yechish, EDITH, kitob ichidagi yordam va mock tahlili shu umumiy limitdan sarflanadi.'
+        : 'Misol yechish va EDITH shu limitdan sarflanadi. Kitob ichidagi AI yordam va mock tahlili Plus tarifida ochiladi.';
       if(upgrade) upgrade.hidden = !!data.isPlus;
       if(reset){ const time = new Date(data.resetsAt).toLocaleTimeString('uz-UZ',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'}); reset.textContent = `Yangilanish: ${time} (Toshkent)`; }
       if(track){ track.setAttribute('aria-valuemax',String(data.dailyLimit)); track.setAttribute('aria-valuenow',String(data.dailyUsed)); }
@@ -739,7 +739,7 @@ function appendTypingBubble(){
   const win = document.getElementById('chat-window');
   const div = document.createElement('div');
   div.className = 'msg teacher';
-  div.innerHTML = `<div class="bubble typing-dots" aria-label="Ustoz AI javob tayyorlamoqda"><span></span><span></span><span></span></div>`;
+  div.innerHTML = `<div class="bubble typing-dots" aria-label="EDITH javob tayyorlamoqda"><span></span><span></span><span></span></div>`;
   win.appendChild(div);
   win.scrollTop = win.scrollHeight;
   return div;
@@ -1150,7 +1150,7 @@ Agar foydalanuvchi qaysi kitobda mavzu borligini so‘ragan bo‘lsa, FAQAT yuqo
     }
 
     const finalText = cleanAiText(fullText);
-    if(!finalText) throw new Error("Ustoz AI bo‘sh javob qaytardi.");
+    if(!finalText) throw new Error("EDITH bo‘sh javob qaytardi.");
 
     renderAiAnswer(bubbleEl, finalText);
 
@@ -1166,13 +1166,13 @@ Agar foydalanuvchi qaysi kitobda mavzu borligini so‘ragan bo‘lsa, FAQAT yuqo
       typingDiv.remove();
       const raw = String(err?.message || '');
       if(/429|limit|Juda ko'p|limiti tugadi/i.test(raw)){
-        statusEl.textContent = raw || "Ustoz AI limiti tugadi. Birozdan keyin urinib ko‘ring.";
+        statusEl.textContent = raw || "EDITH limiti tugadi. Birozdan keyin urinib ko‘ring.";
       }else if(/401|tizimga kiring/i.test(raw)){
-        statusEl.textContent = "Ustoz AI uchun avval hisobingizga kiring.";
+        statusEl.textContent = "EDITH uchun avval hisobingizga kiring.";
       }else if(raw){
         statusEl.textContent = raw;
       }else{
-        statusEl.textContent = "Ustoz AI bilan ulanishda xatolik. Qayta urinib ko‘ring.";
+        statusEl.textContent = "EDITH bilan ulanishda xatolik. Qayta urinib ko‘ring.";
       }
       statusEl.classList.add('err');
     }
@@ -2232,7 +2232,7 @@ async function openAiSheet(){
   document.body.classList.toggle('ai-drawer-open', isMobileReader);
   title.textContent = activeBook
     ? `${activeBook.title} • ${currentVisiblePage}-sahifa`
-    : "Ustoz AI";
+    : "EDITH";
 }
 function closeAiSheet(){
   document.getElementById('ai-sheet').classList.remove('open');
@@ -2287,7 +2287,7 @@ async function sendAiSheetMessage(text){
 
   const typingDiv = document.createElement('div');
   typingDiv.className = 'msg teacher';
-  typingDiv.innerHTML = `<div class="bubble typing-dots" aria-label="Ustoz AI javob tayyorlamoqda"><span></span><span></span><span></span></div>`;
+  typingDiv.innerHTML = `<div class="bubble typing-dots" aria-label="EDITH javob tayyorlamoqda"><span></span><span></span><span></span></div>`;
   document.getElementById('ai-sheet-chat').appendChild(typingDiv);
   const bubbleEl = typingDiv.querySelector('.bubble');
   const win = document.getElementById('ai-sheet-chat');
@@ -2337,7 +2337,7 @@ async function sendAiSheetMessage(text){
       }
     }
     const finalText = cleanAiText(fullText);
-    if(!finalText) throw new Error("Ustoz AI bo‘sh javob qaytardi.");
+    if(!finalText) throw new Error("EDITH bo‘sh javob qaytardi.");
     renderAiAnswer(bubbleEl, finalText);
     bookChatHistories.set(bookKey, [...history, turn, {role:'assistant',content:finalText}].slice(-20));
   }catch(err){
@@ -3203,7 +3203,7 @@ function showSavedMockReview(result){
     <div class="mock-review-header"><div><span class="mock-review-label">OXIRGI NATIJA</span><h3>${escapeHtml(result.title)}</h3></div><button class="ghost-btn" id="mock-review-back" type="button">← Mock testlar</button></div>
     <div class="mock-review-score"><strong>${Number(result.percent)}%</strong><span>${Number(result.correct)}/${Number(result.total)} to‘g‘ri javob</span></div>
     <p>${escapeHtml(new Date(result.at).toLocaleDateString('uz-UZ'))}</p>
-    <section class="mock-review-tutor"><h3>✦ Ustoz AI</h3><div id="mock-saved-ai"></div>
+    <section class="mock-review-tutor"><h3>✦ EDITH</h3><div id="mock-saved-ai"></div>
     <button class="glow-btn" id="mock-review-analyze" type="button" ${!result.items?.length?'disabled':''}>${result.feedback?'Tahlilni yangilash':'AI tahlilini olish'}</button>
     <p class="mock-review-note">Yangi AI so‘rovlari umumiy kunlik limitdan sarflanadi. Saqlangan tahlilni o‘qish limit sarflamaydi.</p>
     <form id="mock-review-chat"><label for="mock-review-question">Test bo‘yicha savolingiz</label><textarea id="mock-review-question" maxlength="4000" placeholder="Masalan, 12-savoldagi xatomni tushuntiring" required></textarea><button class="glow-btn" type="submit">Yuborish</button></form><div id="mock-review-reply" aria-live="polite"></div></section>
@@ -3223,7 +3223,7 @@ function showSavedMockReview(result){
     if(busy) return;
     if(window.MATHLVL_PLUS_ACTIVE !== true){await openPlanSelect(await refreshPlusStatus());return;}
     busy=true; analyze.disabled=true; form.querySelector('button').disabled=true;
-    reply.textContent='Ustoz AI javob tayyorlamoqda…';
+    reply.textContent='EDITH javob tayyorlamoqda…';
     try{await task();}catch(error){reply.textContent=error.message || 'Qayta urinib ko‘ring.';}
     finally{busy=false;analyze.disabled=!result.items?.length;form.querySelector('button').disabled=false;refreshAiUsage();}
   }
@@ -3449,7 +3449,7 @@ function finishMockTest(autoFinish){
       <div style="color:var(--text-dim);margin:8px 0 8px;">Yopiq: ${correctClosed}/${activeMock.closed.length} • Ochiq A/B: ${correctOpen}/${totalElements-activeMock.closed.length} • Javob berilgan: ${answered}/${totalElements}${autoFinish?' • Vaqt tugadi':''}</div>
       <div style="max-width:650px;margin:0 auto 20px;font-size:12px;line-height:1.55;color:var(--text-dim);">Bu MATHLVL mashq ko‘rsatkichi. Rasmiy Milliy sertifikat natijasi oddiy foiz bilan emas, BBAning statistik baholash usuli (Rash modeli) asosida hisoblanadi.</div>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-        <button class="glow-btn" id="mock-ai-feedback" type="button">${mockCanAnalyze?'✨ Ustoz AI tahlili':'🔒 Ustoz AI tahlili — Plus'}</button>
+        <button class="glow-btn" id="mock-ai-feedback" type="button">${mockCanAnalyze?'✨ EDITH tahlili':'🔒 EDITH tahlili — Plus'}</button>
         <button class="ghost-btn" id="mock-back-list" type="button">Mock testlarga qaytish</button>
       </div>
       <div style="max-width:620px;margin:8px auto 0;font-size:12px;color:var(--text-dim);">${mockCanAnalyze?'AI 5 tagacha xato yoki javobsiz savolni tahlil qiladi.':'Batafsil tahlil MATHLVL Plus tarifida mavjud.'}</div>
@@ -3473,7 +3473,7 @@ function finishMockTest(autoFinish){
     }
     btn.disabled = true;
     box.style.display = 'block';
-    box.textContent = "Ustoz AI natijangizni tahlil qilmoqda...";
+    box.textContent = "EDITH natijangizni tahlil qilmoqda...";
     try{
       const res = await fetch('/api/mock-feedback', {
         method:'POST',
@@ -3514,7 +3514,7 @@ function finishMockTest(autoFinish){
         box.appendChild(retry);
       }
     }catch(err){
-      box.textContent = err.message || "Ustoz AI tahlilini olishda muammo yuz berdi.";
+      box.textContent = err.message || "EDITH tahlilini olishda muammo yuz berdi.";
     }finally{
       btn.disabled = false;
       refreshAiUsage();
