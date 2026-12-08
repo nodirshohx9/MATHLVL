@@ -7,18 +7,18 @@
   const title=document.getElementById('mathlvl-auth-title');
   const copy=document.getElementById('mathlvl-auth-copy');
   const messages={
-    generic:['Kirish yoki ro‘yxatdan o‘tish','Progressingiz va hisob ma’lumotlaringiz saqlanishi uchun Google orqali davom eting.'],
-    teacher:['Ustoz AI’dan foydalanish uchun kiring','Ustoz AI suhbatlari va progress saqlanishi uchun Google orqali davom eting.'],
-    mock:['Mock testni boshlash uchun kiring','Natijangiz va test tarixini hisobingizda saqlash uchun Google orqali davom eting.'],
-    book:['O‘qishni boshlash uchun kiring','Oxirgi o‘qilgan sahifa va kitob progressini saqlash uchun Google orqali davom eting.'],
-    solve:['Masalani yechish uchun kiring','Yechimni olish uchun Google orqali davom eting.'],
-    plus:['MATHLVL Plus uchun hisob kerak','Obuna, xarid va sovg‘alarni hisobingizga bog‘lash uchun Google orqali kiring.']
+    generic:['Hisobingga kir','Progressing, suhbatlaring va natijalaring saqlanib boradi.'],
+    teacher:['EDITH bilan gaplashish uchun kir','EDITH suhbatlaringni eslab qoladi va keyingi safar shu joydan davom etadi.'],
+    mock:['Mock’ni boshlash uchun kir','Natijang va xatolar tahlili hisobingda saqlanadi.'],
+    book:['O‘qishni boshlash uchun kir','Qaysi sahifada to‘xtaganing eslab qolinadi.'],
+    solve:['Yechimni ko‘rish uchun kir','Masalang saqlab qo‘yildi — kirganingdan keyin shu yerda turadi, EDITH qadam-baqadam yechadi.'],
+    plus:['Mathlvl Plus uchun hisob kerak','Obuna, xarid va sovg‘alar hisobingga bog‘lanadi.']
   };
   function openGate(feature='generic',tab='home'){
     const msg=messages[feature]||messages.generic;
     pendingTab=tab||'home';
     title.textContent=msg[0];copy.textContent=msg[1];
-    gate.hidden=false;document.documentElement.style.overflow='hidden';
+    gate.dataset.feature=feature in messages?feature:'generic';gate.hidden=false;document.documentElement.style.overflow='hidden';
     setTimeout(()=>document.getElementById('mathlvl-auth-google')?.focus(),20);
   }
   function closeGate(){gate.hidden=true;document.documentElement.style.overflow=''}

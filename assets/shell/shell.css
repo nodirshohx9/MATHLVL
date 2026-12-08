@@ -1,0 +1,129 @@
+/* Mathlvl app shell (dark theme): sidebar, mobile top bar and bottom tab bar, per dizayn-reja/ekranlar-v2.
+   Legacy shell rules use !important heavily, so these are ID-scoped and !important on purpose. */
+html:not([data-theme="light"]){
+  --sh-bg:#07080F;--sh-card:#0E101D;--sh-card-2:#13162A;
+  --sh-hair:rgba(255,255,255,.08);--sh-hair-2:rgba(255,255,255,.14);
+  --sh-ink:#F2F3F8;--sh-ink-2:#B4B8CC;--sh-ink-3:#7A7F96;
+  --sh-violet:#8B6CFF;--sh-gold:#F5C451;
+  --sh-sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --sh-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+html:not([data-theme="light"]) body{background:var(--sh-bg)!important}
+
+/* ---------- desktop sidebar ---------- */
+@media (min-width:900px){
+  html:not([data-theme="light"]) #mathlvl-main-sidebar{
+    width:248px!important;padding:20px 14px!important;gap:4px;
+    background:linear-gradient(rgba(255,255,255,.012),rgba(255,255,255,.012)),var(--sh-bg)!important;
+    border-right:1px solid var(--sh-hair)!important;box-shadow:none!important;
+  }
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-logo{padding:4px 10px 22px!important;gap:9px!important}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-logo img{width:26px!important;height:26px!important;border-radius:7px}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-logo span{font:600 14px/1 var(--sh-sans)!important;letter-spacing:.06em!important;color:var(--sh-ink)!important}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-nav-item{
+    display:flex!important;align-items:center!important;gap:12px!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0 12px!important;
+    border-radius:10px!important;border:0!important;background:transparent!important;box-shadow:none!important;
+    font:500 14px/1 var(--sh-sans)!important;letter-spacing:-.005em!important;color:var(--sh-ink-2)!important;
+    transition:background-color .16s ease,color .16s ease!important;
+  }
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-nav-item:hover{background:rgba(255,255,255,.035)!important;color:var(--sh-ink)!important}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-nav-item.active{background:rgba(139,108,255,.12)!important;color:var(--sh-ink)!important}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-nav-item .ic{width:18px!important;height:18px!important;display:grid;place-items:center;color:var(--sh-ink-3)!important;background:none!important;border:0!important;box-shadow:none!important}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-nav-item.active .ic{color:var(--sh-violet)!important}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-nav-item .ic svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.6!important;stroke-linecap:round;stroke-linejoin:round}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar .learning-nav-new{margin-left:auto!important;padding:2px 6px!important;border-radius:5px!important;background:rgba(77,163,255,.14)!important;color:#8EC5FF!important;font:500 10px/1.4 var(--sh-mono)!important;letter-spacing:.02em!important;border:0!important;box-shadow:none!important}
+
+  html:not([data-theme="light"]) #ml-plus-card{
+    margin-top:auto;padding:16px;border-radius:16px;
+    background:radial-gradient(120% 120% at 100% 0%,rgba(245,196,81,.25),transparent 60%),var(--sh-card);
+    border:1px solid rgba(245,196,81,.25);
+  }
+  html:not([data-theme="light"]) #ml-plus-card b{display:block;font:600 14px/1.3 var(--sh-sans);color:var(--sh-ink)}
+  html:not([data-theme="light"]) #ml-plus-card span{display:block;font:400 12.5px/1.45 var(--sh-sans);color:var(--sh-ink-2);margin:4px 0 12px}
+  html:not([data-theme="light"]) #ml-plus-more{display:inline-flex;align-items:center;height:30px;padding:0 12px;border:0;border-radius:8px;background:var(--sh-gold);color:#1B1300;font:600 12px var(--sh-sans);cursor:pointer;transition:filter .16s ease}
+  html:not([data-theme="light"]) #ml-plus-more:hover{filter:brightness(1.08)}
+  html:not([data-theme="light"]) #ml-plus-card[hidden]{display:none}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar #ml-plus-card+.sidebar-profile-wrap{margin-top:12px!important}
+  html:not([data-theme="light"]) #mathlvl-main-sidebar #ml-plus-card[hidden]+.sidebar-profile-wrap{margin-top:auto!important}
+}
+#ml-plus-card{display:none}
+@media (min-width:900px){#ml-plus-card{display:block}}
+
+/* profile footer (desktop sidebar and mobile drawer) */
+html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-profile-wrap{border-top:1px solid var(--sh-hair)!important;padding-top:12px!important}
+html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-footer{display:flex!important;align-items:center!important;gap:10px!important;padding:8px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important}
+html:not([data-theme="light"]) #mathlvl-main-sidebar .sidebar-footer:hover{background:rgba(255,255,255,.035)!important}
+html:not([data-theme="light"]) #sidebar-footer-avatar{
+  width:38px!important;height:38px!important;border-radius:50%!important;display:grid!important;place-items:center!important;flex:none;
+  font:600 14px var(--sh-sans)!important;color:var(--sh-ink)!important;
+  background:linear-gradient(135deg,#3B3F6B,#22254A)!important;border:1px solid var(--sh-hair-2)!important;box-shadow:none!important;overflow:hidden
+}
+html:not([data-theme="light"]) #sidebar-footer-avatar.is-guest{
+  background:var(--sh-card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A7F96' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8.5' r='3.8'/%3E%3Cpath d='M4.5 20c1.3-3.6 4.1-5.5 7.5-5.5s6.2 1.9 7.5 5.5'/%3E%3C/svg%3E") center/20px no-repeat!important
+}
+html:not([data-theme="light"]) #sidebar-footer-name{font:500 13px/1.3 var(--sh-sans)!important;color:var(--sh-ink)!important;letter-spacing:normal!important}
+html:not([data-theme="light"]) #sidebar-footer-plan{font:400 12px/1.3 var(--sh-sans)!important;color:var(--sh-ink-3)!important;letter-spacing:normal!important;text-transform:none!important}
+
+/* ---------- mobile: top bar + bottom tab bar ---------- */
+@media (max-width:899px){
+  html:not([data-theme="light"]) body:not(.reader-mode) #mathlvl-mobile-topbar{
+    height:auto!important;min-height:56px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px!important;
+    grid-template-columns:38px minmax(0,1fr) auto!important;gap:12px!important;
+    background:rgba(7,8,15,.9)!important;border-bottom:1px solid var(--sh-hair)!important;box-shadow:none!important;
+    backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+  }
+  html:not([data-theme="light"]) #mathlvl-mobile-menu-btn{width:38px!important;height:38px!important;border-radius:11px!important;border:1px solid var(--sh-hair)!important;background:var(--sh-card)!important;color:var(--sh-ink-2)!important}
+  html:not([data-theme="light"]) #mathlvl-mobile-menu-btn svg{width:18px!important;height:18px!important;stroke-width:1.6!important}
+  html:not([data-theme="light"]) #mathlvl-mobile-topbar .mathlvl-mobile-brand img{width:26px!important;height:26px!important;border-radius:7px;filter:none!important}
+  html:not([data-theme="light"]) #mathlvl-mobile-topbar .mathlvl-mobile-brand span{font:600 14px/1 var(--sh-sans)!important;letter-spacing:.06em!important;color:var(--sh-ink)!important}
+  html:not([data-theme="light"]) #mathlvl-mobile-section{display:none!important}
+
+  html:not([data-theme="light"]) body:not(.reader-mode) #bottom-nav.bottom-nav{
+    display:flex!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:810!important;
+    width:auto!important;max-width:none!important;margin:0!important;transform:none!important;
+    justify-content:space-around!important;align-items:center!important;gap:0!important;
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))!important;
+    border:0!important;border-top:1px solid var(--sh-hair)!important;border-radius:0!important;
+    background:rgba(7,8,15,.92)!important;box-shadow:none!important;
+    backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+  }
+  html:not([data-theme="light"]) #bottom-nav .bottom-nav-item{
+    flex:1 1 0!important;min-width:0!important;min-height:48px!important;height:auto!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+    padding:2px 0!important;margin:0!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;
+    font:500 10.5px/1.1 var(--sh-sans)!important;letter-spacing:normal!important;text-transform:none!important;color:var(--sh-ink-3)!important;
+    -webkit-tap-highlight-color:transparent;
+  }
+  html:not([data-theme="light"]) #bottom-nav .bottom-nav-item svg{width:22px!important;height:22px!important;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+  html:not([data-theme="light"]) #bottom-nav .bottom-nav-item.active{color:var(--sh-ink)!important;background:transparent!important}
+  html:not([data-theme="light"]) #bottom-nav .bottom-nav-item.active svg{color:var(--sh-violet)}
+  html:not([data-theme="light"]) #bottom-nav .bottom-nav-item:active svg{transform:scale(.9)}
+  html:not([data-theme="light"]) #bottom-nav .bottom-nav-edith svg{stroke:none;border-radius:50%;opacity:.72;transition:opacity .16s ease,box-shadow .2s ease}
+  html:not([data-theme="light"]) #bottom-nav .bottom-nav-edith.active svg{opacity:1;box-shadow:0 0 0 2px var(--sh-bg),0 0 0 3.5px rgba(139,108,255,.8)}
+  html:not([data-theme="light"]) body:not(.reader-mode) .app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+}
+
+/* "Kirish" ghost button (guests) */
+html:not([data-theme="light"]) #mathlvl-login-open{
+  min-height:34px!important;height:34px;padding:0 14px!important;border-radius:10px!important;
+  border:1px solid var(--sh-hair-2)!important;background:var(--sh-card)!important;color:var(--sh-ink)!important;
+  font:500 13px var(--sh-sans)!important;letter-spacing:normal!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:not([data-theme="light"]) #mathlvl-login-open:hover{background:var(--sh-card-2)!important;border-color:rgba(255,255,255,.22)!important}
+html:not([data-theme="light"]) #mathlvl-login-open svg{display:none}
+@media (max-width:899px){
+  html:not([data-theme="light"]) #mathlvl-login-open{top:calc(11px + env(safe-area-inset-top,0px))!important;right:16px!important;z-index:830!important}
+}
+@media (min-width:900px){
+  html:not([data-theme="light"]) #mathlvl-login-open{top:20px!important;right:24px!important}
+}
+
+/* install card on the home panel, aligned with the dashboard cards */
+html:not([data-theme="light"]) #panel-home #install-app{width:100%;max-width:1180px;margin:0 auto 24px;padding:16px 18px;border-radius:20px;border:1px solid var(--sh-hair);background:var(--sh-card);box-shadow:none}
+html:not([data-theme="light"]) #panel-home #install-app .wow-install-icon{width:48px;height:48px;border-radius:13px;box-shadow:none}
+html:not([data-theme="light"]) #panel-home #install-app .wow-install-copy b{font:600 15px/1.3 var(--sh-sans);letter-spacing:-.01em;color:var(--sh-ink)}
+html:not([data-theme="light"]) #panel-home #install-app .wow-install-copy small{font:400 13px/1.45 var(--sh-sans);color:var(--sh-ink-3)}
+html:not([data-theme="light"]) #panel-home #install-app .wow-install-btn{height:38px;min-height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--sh-ink);color:#0A0B14;font:600 13px var(--sh-sans);box-shadow:none}
+html:not([data-theme="light"]) #panel-home #install-app .wow-install-help{font:400 13px/1.55 var(--sh-sans);color:var(--sh-ink-2)}
+html:not([data-theme="light"]) #panel-home #install-app .wow-install-help summary{color:#B9A8FF;font-weight:500}

@@ -2,7 +2,7 @@
 const API_URL = "/api/chat"; // xavfsiz backend orqali - API kalit shu yerda ko'rinmaydi
 
 // ---------- Tabs ----------
-const tabTitles = { home:'Bosh sahifa', teacher:'Ustoz AI', books:'Kitoblar', mocktest:'Mock Test', profile:'Profil' };
+const tabTitles = { home:'Bosh sahifa', teacher:'EDITH', books:'Kitoblar', mocktest:'Mock Test', profile:'Profil' };
 function activateTab(tab){
   document.querySelectorAll('.sidebar-nav-item[data-sidebar-tab]').forEach(b=> b.classList.toggle('active', b.dataset.sidebarTab === tab));
   document.querySelectorAll('.bottom-nav-item[data-tab]').forEach(b=> b.classList.toggle('active', b.dataset.tab === tab));

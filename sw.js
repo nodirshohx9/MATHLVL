@@ -1,6 +1,6 @@
 /* MATHLVL service worker: ilovani tez ochadi va internet yo'qligida oflayn sahifani ko'rsatadi.
    API so'rovlari (/api/) va boshqa domenlar hech qachon keshlanmaydi. */
-const VERSION = 'mathlvl-v1';
+const VERSION = 'mathlvl-v2';
 const SHELL = ['/offline.html', '/assets/install/icon-192.png', '/assets/mobile-brand-v1.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', event => {

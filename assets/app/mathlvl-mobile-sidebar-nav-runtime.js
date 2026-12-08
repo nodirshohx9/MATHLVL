@@ -7,7 +7,7 @@
   const section = document.getElementById('mathlvl-mobile-section');
   if(!btn || !backdrop || !sidebar) return;
 
-  const titles = {home:'Bosh sahifa',learning:'O‘quv yo‘lim',sat:'SAT Math',books:'Kitoblar',teacher:'Ustoz AI',mocktest:'Mock Test',profile:'Profil'};
+  const titles = {home:'Bosh sahifa',learning:'O‘quv yo‘lim',sat:'SAT Math',books:'Kitoblar',teacher:'EDITH',mocktest:'Mock Test',profile:'Profil'};
   function syncDrawerAccess(){
     const closed = window.innerWidth < 900 && !body.classList.contains('mobile-sidebar-open');
     if(closed && sidebar.contains(document.activeElement)) btn.focus({preventScroll:true});

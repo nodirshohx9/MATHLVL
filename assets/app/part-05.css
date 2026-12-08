@@ -16,50 +16,65 @@
   #mathlvl-login-open:hover{ border-color:#3DA9FC; background:rgba(16,21,43,.95); }
   #mathlvl-login-open svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
-  #mathlvl-auth-gate[hidden]{ display:none !important; }
+  #mathlvl-auth-gate[hidden]{display:none!important}
   #mathlvl-auth-gate{
-    position:fixed; inset:0; z-index:1000; display:grid; place-items:center;
-    padding:20px; background:rgba(3,5,14,.72);
-    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    --ag-ink:#F2F3F8;--ag-ink-2:#B4B8CC;--ag-ink-3:#7A7F96;--ag-hair:rgba(255,255,255,.08);--ag-hair-2:rgba(255,255,255,.14);
+    --ag-violet:#8B6CFF;--ag-ease:cubic-bezier(.22,1,.36,1);
+    position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;
+    background:rgba(3,4,10,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    font-family:"Geist",ui-sans-serif,system-ui,sans-serif;letter-spacing:normal;
+    animation:ag-fade .24s ease both;
   }
   .mathlvl-auth-card{
-    width:min(430px,100%); position:relative; overflow:hidden;
-    border:1px solid rgba(120,150,255,.22); border-radius:22px;
-    background:linear-gradient(180deg,rgba(16,21,43,.98),rgba(8,11,26,.98));
-    box-shadow:0 28px 80px rgba(0,0,0,.5); padding:28px;
+    position:relative;width:min(420px,100%);display:flex;flex-direction:column;gap:16px;padding:30px 26px 22px;
+    border-radius:26px;border:1px solid var(--ag-hair-2);
+    background:radial-gradient(120% 60% at 50% 0%,rgba(139,108,255,.16),transparent 60%),linear-gradient(180deg,#141631,#0C0E1C 45%);
+    box-shadow:0 40px 100px -30px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.4);
+    animation:ag-rise .42s var(--ag-ease) both;
   }
-  .mathlvl-auth-card:before{
-    content:''; position:absolute; width:220px; height:220px; border-radius:50%;
-    right:-110px; top:-120px; background:rgba(61,169,252,.12); filter:blur(4px); pointer-events:none;
+  .mathlvl-auth-grab{display:none;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);align-self:center;margin:-4px 0 4px}
+  .mathlvl-auth-icon{position:relative;width:60px;height:60px;align-self:center;margin-bottom:2px}
+  .mathlvl-auth-icon svg{width:60px;height:60px;display:block;filter:drop-shadow(0 12px 26px rgba(91,52,224,.55))}
+  .mathlvl-auth-icon::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(139,108,255,.35);animation:ag-pulse 2.8s ease-out infinite}
+  .mathlvl-auth-title{margin:0;text-align:center;font:600 24px/1.15 "Geist",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.03em;color:var(--ag-ink);text-wrap:balance}
+  .mathlvl-auth-copy{margin:-6px 0 0;text-align:center;color:var(--ag-ink-2);font:400 14px/1.5 "Geist",ui-sans-serif,system-ui,sans-serif;text-wrap:pretty}
+  .mathlvl-auth-perks{list-style:none;margin:2px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--ag-hair);border-radius:16px;background:rgba(255,255,255,.02)}
+  .mathlvl-auth-perks li{display:flex;gap:12px;align-items:flex-start;font:400 14px/1.4 "Geist",ui-sans-serif,system-ui,sans-serif;color:var(--ag-ink)}
+  .mathlvl-auth-perks svg{width:18px;height:18px;flex:none;margin-top:1px;fill:none;stroke:var(--ag-violet);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .mathlvl-auth-perks small{display:block;font-size:12.5px;color:var(--ag-ink-3);margin-top:1px}
+  .mathlvl-auth-actions{display:grid;gap:4px;margin-top:2px}
+  #mathlvl-auth-gate .mathlvl-auth-provider,#mathlvl-auth-gate .mathlvl-auth-secondary{
+    width:100%;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;
+    font:600 15px "Geist",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.005em;text-transform:none;
+    transition:transform .16s var(--ag-ease),background-color .16s ease,color .16s ease,box-shadow .16s ease;
   }
-  .mathlvl-auth-icon{
-    width:48px; height:48px; border-radius:14px; display:grid; place-items:center;
-    background:rgba(61,169,252,.12); border:1px solid rgba(61,169,252,.22);
-    color:#3DA9FC; margin-bottom:18px;
+  #mathlvl-auth-gate .mathlvl-auth-google{height:54px;border-radius:15px;border:0;background:#fff;color:#1F1F1F;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 14px 34px -14px rgba(139,108,255,.75)}
+  #mathlvl-auth-gate .mathlvl-auth-google:hover{background:#F1F1F4}
+  #mathlvl-auth-gate .mathlvl-auth-google:active{transform:scale(.985)}
+  #mathlvl-auth-gate .mathlvl-auth-google[disabled]{opacity:.7;cursor:progress}
+  .mathlvl-auth-provider svg{width:19px;height:19px;flex:none}
+  #mathlvl-auth-gate .mathlvl-auth-secondary{height:42px;border:0;border-radius:12px;background:transparent;color:var(--ag-ink-3);font-weight:500;font-size:14px}
+  #mathlvl-auth-gate .mathlvl-auth-secondary:hover{color:var(--ag-ink)}
+  .mathlvl-auth-note{margin:-6px 0 0;text-align:center;color:var(--ag-ink-3);font:400 11.5px/1.5 "Geist",ui-sans-serif,system-ui,sans-serif}
+  .mathlvl-auth-status{min-height:0;margin:0;color:#FF9D9D;font:500 12.5px/1.45 "Geist",ui-sans-serif,system-ui,sans-serif;text-align:center}
+  .mathlvl-auth-status:empty{display:none}
+  #mathlvl-auth-gate .mathlvl-auth-close{
+    position:absolute;top:14px;right:14px;width:34px;height:34px;padding:0;border-radius:10px;display:grid;place-items:center;cursor:pointer;
+    border:1px solid var(--ag-hair);background:rgba(255,255,255,.03);color:var(--ag-ink-3);transition:color .16s ease,background-color .16s ease
   }
-  .mathlvl-auth-icon svg{ width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .mathlvl-auth-title{ margin:0 0 8px; font:800 21px 'Sora',sans-serif; color:#EDF1FF; letter-spacing:-.02em; }
-  .mathlvl-auth-copy{ margin:0 0 22px; color:#9AA2C6; font:500 13.5px/1.65 'Inter',sans-serif; }
-  .mathlvl-auth-actions{ display:grid; gap:10px; }
-  .mathlvl-auth-provider,.mathlvl-auth-secondary{
-    width:100%; min-height:46px; border-radius:12px; padding:0 16px; cursor:pointer;
-    font:750 13px 'Inter',sans-serif; display:flex; align-items:center; justify-content:center; gap:9px;
+  #mathlvl-auth-gate .mathlvl-auth-close:hover{color:var(--ag-ink);background:rgba(255,255,255,.07)}
+  .mathlvl-auth-close svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+  #mathlvl-auth-gate :focus-visible{outline:2px solid rgba(139,108,255,.85)!important;outline-offset:3px!important;box-shadow:none!important}
+  @keyframes ag-fade{from{opacity:0}}
+  @keyframes ag-rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+  @keyframes ag-sheet{from{transform:translateY(100%)}}
+  @keyframes ag-pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+  @media(max-width:640px){
+    #mathlvl-login-open{top:12px;right:12px;min-height:38px;padding:0 13px;border-radius:11px}
+    #mathlvl-auth-gate{place-items:end stretch;padding:0}
+    .mathlvl-auth-card{width:100%;border-radius:28px 28px 0 0;border-bottom:0;padding:12px 22px calc(18px + env(safe-area-inset-bottom));animation:ag-sheet .42s var(--ag-ease) both}
+    .mathlvl-auth-grab{display:block}
+    #mathlvl-auth-gate .mathlvl-auth-close{display:none}
+    .mathlvl-auth-title{font-size:22px}
   }
-  .mathlvl-auth-provider svg{ width:18px; height:18px; flex:none; }
-  .mathlvl-auth-google{
-    border:1px solid #3DA9FC; background:#3DA9FC; color:#07101B;
-    box-shadow:0 10px 24px rgba(61,169,252,.18);
-  }
-.mathlvl-auth-secondary{ border:1px solid rgba(255,255,255,.1); background:transparent; color:#AAB1CE; min-height:42px; }
-  .mathlvl-auth-note{ margin-top:13px; color:#717A9F; font:500 11px/1.5 'Inter',sans-serif; text-align:center; }
-  .mathlvl-auth-close{
-    position:absolute; top:14px; right:14px; width:34px; height:34px; border-radius:10px;
-    border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.03); color:#8C93B8;
-    display:grid; place-items:center; cursor:pointer; font-size:18px;
-  }
-  @media(max-width:700px){
-    #mathlvl-login-open{ top:12px; right:12px; min-height:38px; padding:0 13px; border-radius:11px; }
-    .mathlvl-auth-card{ padding:24px 20px 20px; border-radius:20px; }
-  }
-
-.mathlvl-auth-status{min-height:16px;margin-top:10px;color:#ff9d9d;font:500 12px/1.45 'Inter',sans-serif;text-align:center}
+  @media(prefers-reduced-motion:reduce){#mathlvl-auth-gate,.mathlvl-auth-card,.mathlvl-auth-icon::after{animation:none!important}}

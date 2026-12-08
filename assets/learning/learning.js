@@ -46,7 +46,7 @@ async function load(){
   const version=epoch;loading=true;loadError='';render();
   try{const res=await fetch(endpoint,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});const data=await res.json();if(!res.ok)throw new Error(data.error||'Yuklash amalga oshmadi');if(version!==epoch)return;state=data.state;loaded=true;}
   catch{if(version===epoch)loadError='Rejangizni yuklab bo‘lmadi. Qayta urinib ko‘ring.';}
-  finally{if(version===epoch){loading=false;render();}}
+  finally{if(version===epoch){loading=false;render();emit();}}
 }
 async function send(event){
   const version=epoch;
@@ -54,7 +54,7 @@ async function send(event){
   const data=await res.json();
   if(version!==epoch)throw new Error('Hisob o‘zgardi. Qayta kiring.');
   if(!res.ok)throw new Error(data.error||'Saqlash amalga oshmadi');
-  state=data.state;loaded=true;render();return data.state;
+  state=data.state;loaded=true;render();emit();return data.state;
 }
 function showDialog(html){dialog.innerHTML=html;if(!dialog.open)dialog.showModal();}
 function closeDialog(){if(busy)return;dialog.close();session=null;}
@@ -151,8 +151,19 @@ dialog.addEventListener('close',()=>{session=null;});
 function authChanged(data){
   const identity=data?.loggedIn&&!data.isGuest?data.email||data.name||'authenticated':'';
   if(identity===account){if(identity&&!loaded&&!loading)load();return;}
-  account=identity;epoch++;state=emptyState();loaded=false;loading=false;loadError='';busy=false;session=null;dialog.close();render();if(identity)load();
+  account=identity;epoch++;state=emptyState();loaded=false;loading=false;loadError='';busy=false;session=null;dialog.close();render();emit();if(identity)load();
 }
 window.addEventListener('mathlvl:authchange',event=>authChanged(event.detail));
 render();
 if(window.MATHLVL_AUTH_STATE?.ready)authChanged(window.MATHLVL_AUTH_STATE.user);
+function emit(){window.dispatchEvent(new CustomEvent('mathlvl:learning-state',{detail:{state,loaded,error:loadError,account}}));}
+// Small surface for the home dashboard and onboarding; everything else stays private to this module.
+async function whenLoaded(){if(!loggedIn())return false;if(loaded)return true;await load();return loaded;}
+window.mathlvlLearning={
+  snapshot:()=>({state,loaded,loading,error:loadError,account}),
+  async save(event){return send(event);},
+  async open(id){if(id)trackId=id;openPath();},
+  async diagnostic(id){if(!authorized()||!await whenLoaded())return;if(id)trackId=id;window.activateTab('learning');render();begin('diagnostic');},
+  async start(id){if(!authorized()||!await whenLoaded())return;if(id)trackId=id;window.activateTab('learning');render();const t=track();if(!t.diagnostic){begin('diagnostic');return;}begin('practice',orderedTopics(t)[0].id);},
+  async review(id){if(!authorized()||!await whenLoaded())return;if(id)trackId=id;window.activateTab('learning');render();begin('review');}
+};

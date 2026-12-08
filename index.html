@@ -3,6 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+/* Landing visibility before first paint: signed-out visitors on "/" see the public landing.
+   ?landing forces it (preview); deep links, auth redirects and the installed app skip it. */
+(function(){var d=document.documentElement;try{var q=new URLSearchParams(location.search);
+if(q.has('landing')){d.dataset.ml='force';d.classList.add('ml-landing-on');return}
+var app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(app||['tab','redeem','logged_in','login_error'].some(function(k){return q.has(k)})){d.dataset.ml='skip';return}
+if(localStorage.getItem('mathlvl_signed_in')==='1'||sessionStorage.getItem('mathlvl_in_app')==='1')return;
+d.classList.add('ml-landing-on')}catch(e){}})();
+</script>
 <title>MATHLVL — MATEMATIKA PLATFORMASI</title>
 <meta name="description" content="MATHLVL — matematika o‘rganish, Ustoz AI, Milliy sertifikat mock testlari va interaktiv kitoblar uchun platforma.">
 <link rel="canonical" href="https://mathlvl.com/">
@@ -53,6 +63,11 @@
 <link rel="stylesheet" id="mathlvl-mock-selection-visibility" href="/assets/app/mathlvl-mock-selection-visibility.css">
 <link rel="stylesheet" id="mathlvl-mock-math-keyboard-toggle-fix" href="/assets/app/mathlvl-mock-math-keyboard-toggle-fix.css">
 <link rel="stylesheet" id="mathlvl-wow-home" href="/assets/app/wow-home.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=STIX+Two+Text:ital,wght@1,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" id="mathlvl-landing" href="/assets/landing/landing.css">
+<link rel="stylesheet" href="/assets/home/home.css">
+<link rel="stylesheet" href="/assets/shell/shell.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -62,6 +77,268 @@
 <script defer src="/assets/install/install.js"></script>
 </head>
 <body>
+<!-- MATHLVL_LANDING_START -->
+<div id="ml-landing">
+<!-- icon sprite: one 24px grid, 1.6 stroke -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="l-ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4DA3FF"/><stop offset=".6" stop-color="#8B6CFF"/><stop offset="1" stop-color="#F5C451"/></linearGradient>
+    <linearGradient id="l-avaGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A895FF"/><stop offset="1" stop-color="#4B2FD6"/></linearGradient>
+  </defs>
+  <symbol id="l-i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="l-i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="l-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="l-i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="l-i-x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+  <symbol id="l-i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="l-i-camera" viewBox="0 0 24 24"><path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.2l1.6-2.2h6.4L16.8 7H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="12" cy="12.8" r="3.4"/></symbol>
+  <symbol id="l-i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.2 1.6M9.5 2.8h5M18.6 6.4l1.2-1.2"/></symbol>
+  <symbol id="l-i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l7-7M16 5h3v3"/></symbol>
+  <symbol id="l-i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.2 7.9 4.5 4.5 4.5v13c3.4 0 5.8.7 7.5 2 1.7-1.3 4.1-2 7.5-2v-13c-3.4 0-5.8.7-7.5 2zM12 6.5v13"/></symbol>
+  <symbol id="l-i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 6.2 6.2l1.3-2 4.2 1.6v2.6a1.6 1.6 0 0 1-1.7 1.6C11.3 18.6 5.4 12.7 5 5.2a1.6 1.6 0 0 1 1.6-1.7z"/></symbol>
+  <symbol id="l-i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 15.5l-4.5-4.5-8.5 8.5"/></symbol>
+  <symbol id="l-i-spark" viewBox="0 0 24 24"><path d="M12 4l1.6 4.8L18.5 10.5l-4.9 1.7L12 17l-1.6-4.8-4.9-1.7 4.9-1.7z"/></symbol>
+  <symbol id="l-i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+  <symbol id="l-i-android" viewBox="0 0 24 24"><path d="M6.5 10.5h11V17a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 17zM6.5 9.5a5.5 5.5 0 0 1 11 0zM8.3 4.6l1.3 1.9M15.7 4.6l-1.3 1.9M4 11v4.5M20 11v4.5M9.5 18.5V21M14.5 18.5V21"/></symbol>
+  <symbol id="l-i-apple" viewBox="0 0 24 24"><path d="M16.4 12.7c0-2.4 2-3.5 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9zM14 5.6c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></symbol>
+  <symbol id="l-i-chat" viewBox="0 0 24 24"><path d="M4.5 6A1.5 1.5 0 0 1 6 4.5h12A1.5 1.5 0 0 1 19.5 6v8.5A1.5 1.5 0 0 1 18 16h-7.5l-4 3.5V16H6a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></symbol>
+  <symbol id="l-i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+  <symbol id="l-i-pointer" viewBox="0 0 24 24"><path d="M4 3l15.5 7.4-6.7 1.9-1.9 6.7z"/></symbol>
+  <!-- brand character: EDITH -->
+  <symbol id="l-avatar" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="url(#l-avaGrad)"/><path d="M9.5 17.2h21" stroke="#0B0820" stroke-width="1.6" stroke-linecap="round"/><rect x="10.5" y="15.6" width="8.4" height="5.6" rx="2.6" fill="#0B0820"/><rect x="21.1" y="15.6" width="8.4" height="5.6" rx="2.6" fill="#0B0820"/><path d="M15 26.2c2.8 2.2 7.2 2.2 10 0" fill="none" stroke="#0B0820" stroke-width="1.8" stroke-linecap="round"/><circle cx="13" cy="17.2" r="1" fill="#fff" opacity=".8"/></symbol>
+</svg>
+
+<canvas id="l-field" aria-hidden="true"></canvas>
+<div class="l-grain" aria-hidden="true"></div>
+
+<nav class="l-nav" id="l-nav">
+  <div class="l-wrap">
+    <a class="l-brand" href="/" aria-label="Mathlvl bosh sahifa"><img src="/mathlvl-logo.png" alt="" width="28" height="28">MATHLVL</a>
+    <div class="l-nav-links">
+      <a href="#l-imkoniyatlar">Imkoniyatlar</a>
+      <a href="#l-taqqoslash">Nega Mathlvl</a>
+      <a href="#l-ilova">Ilova</a>
+    </div>
+    <div class="l-nav-end">
+      <button class="l-link-quiet" type="button" data-l-login>Kirish</button>
+      <button class="l-btn l-btn-primary l-btn-sm" type="button" data-l-go="home">Boshlash</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+<header class="l-hero" data-glyph="0">
+  <div class="l-hero-grid" aria-hidden="true"></div>
+  <div class="l-hero-glow" aria-hidden="true"></div>
+  <div class="l-wrap">
+    <div>
+      <span class="l-eyebrow"><span class="l-live"></span>EDITH onlayn<span class="l-sep"></span>o‘zbek tilida</span>
+      <h1>Matematikadan qo‘rqma. <em>EDITH</em> <span class="l-dim">endi sening tarafingda.</span></h1>
+      <p class="l-lede">Masalani yoz yoki rasmga ol. Javobni emas — yechish yo‘lini, xuddi do‘stingdek, qadam-baqadam tushuntiradi.</p>
+
+      <div class="l-ask-zone">
+        <svg class="l-pointer l-ico l-fill" aria-hidden="true"><use href="#l-i-pointer"/></svg>
+        <div class="l-beam" aria-hidden="true"></div>
+        <form class="l-ask" data-l-solve role="search" aria-label="Masala yuborish" novalidate>
+          <span class="l-ask-tag"><svg class="l-ico" aria-hidden="true"><use href="#l-i-plus"/></svg><span>Masala yoz</span></span>
+          <label class="l-ask-input"><span class="l-sr">Masalangizni yozing</span><input id="l-ask" name="masala" autocomplete="off" enterkeyhint="send" spellcheck="false" maxlength="600"><span class="l-ghost" aria-hidden="true"><span id="l-typed"></span><span class="l-caret"></span></span></label>
+          <span class="l-ask-tools"><button type="button" title="Rasm yuklash" aria-label="Rasm yuklash" data-l-photo><svg class="l-ico" aria-hidden="true"><use href="#l-i-camera"/></svg></button></span>
+          <button class="l-ask-send" type="submit" aria-label="Yechish"><svg class="l-ico"><use href="#l-i-up"/></svg></button>
+        </form>
+      </div>
+
+      <div class="l-cta">
+        <button class="l-btn l-btn-primary" type="button" data-l-go="home">Brauzerda bepul boshlash<svg class="l-ico" aria-hidden="true"><use href="#l-i-arrow"/></svg></button>
+        <button class="l-btn l-btn-ghost" type="button" data-l-install="auto"><svg class="l-ico" aria-hidden="true"><use href="#l-i-download"/></svg>Ilovani o‘rnatish</button>
+      </div>
+      <div class="l-meta"><span>Milliy sertifikat mock</span><span>SAT Math</span><span>Kitob ichida AI</span></div>
+    </div>
+
+    <div class="l-device" aria-label="EDITH bilan suhbat namunasi">
+      <div class="l-device-frame"><div class="l-device-in">
+        <div class="l-chat-head">
+          <svg class="l-avatar" aria-hidden="true"><use href="#l-avatar"/></svg>
+          <span class="l-chat-who"><b>EDITH</b><small><i></i>onlayn · javob beryapti</small></span>
+          
+        </div>
+        <div class="l-chat" id="l-chat">
+          <div class="l-msg l-me">Bro, <span class="l-mx">3x + 7 = 22</span> ni umuman tushunmadim</div>
+          <div class="l-msg l-ai">Hech gap yo‘q, hal qilamiz. Avval 7 ni narigi tomonga o‘tkazamiz — ishorasi o‘zgaradi. Nima chiqadi?</div>
+          <div class="l-msg l-me l-eq"><span class="l-mx">3x = 15</span></div>
+          <div class="l-msg l-ai">To‘g‘ri. Endi ikkala tomonni 3 ga bo‘lsang — tamom.</div>
+          <div class="l-step"><svg class="l-ico" aria-hidden="true"><use href="#l-i-check"/></svg><span class="l-mx">x = 5</span></div>
+          <div class="l-quick"><span>Yana shunaqasini ber</span><span>Boshqacha tushuntir</span></div>
+        </div>
+        <div class="l-chat-input"><svg class="l-ico" aria-hidden="true"><use href="#l-i-image"/></svg><span>Yoz yoki rasm tashla…</span><span class="l-mic"><svg class="l-ico" aria-hidden="true"><use href="#l-i-mic"/></svg></span></div>
+      </div></div>
+      <span class="l-note l-note-a"><b>Xatoni topadi</b></span>
+      <span class="l-note l-note-b"><b>Seni eslab qoladi</b></span>
+    </div>
+  </div>
+</header>
+
+<section class="l-section" id="l-imkoniyatlar" data-glyph="1">
+  <div class="l-wrap">
+    <div class="l-section-head l-reveal">
+      <div class="l-label"><i>01</i>Imkoniyatlar</div>
+      <div>
+        <h2>Bitta ilovada — <em>tushunish</em>dan imtihongacha.</h2>
+        <p>Har bir vosita bitta maqsad uchun: mavzuni tushunish, mustahkamlash va imtihonda ishonch bilan yechish.</p>
+      </div>
+    </div>
+
+    <div class="l-acc l-reveal" id="l-acc">
+      <article class="l-pane l-on" tabindex="0" aria-expanded="true">
+        <div class="l-pane-tab"><span class="l-pane-num">01</span><span class="l-t">Ovozli ustoz</span><span class="l-pane-ic"><svg class="l-ico"><use href="#l-i-mic"/></svg></span></div>
+        <div class="l-pane-body">
+          <div class="l-pane-top"><span>01 / Ovozli ustoz</span><span>02:14</span></div>
+          <div class="l-preview"><div class="l-pv-voice">
+            <div class="l-orb"></div>
+            <div class="l-wave"><i style="animation-delay:-.1s"></i><i style="animation-delay:-.5s"></i><i style="animation-delay:-.3s"></i><i style="animation-delay:-.8s"></i><i style="animation-delay:-.2s"></i><i style="animation-delay:-.6s"></i><i style="animation-delay:-.4s"></i><i style="animation-delay:-.9s"></i><i style="animation-delay:-.15s"></i></div>
+            <div class="l-pv-cap">“Diskriminant — tenglamaning nechta yechimi borligini ko‘rsatadigan son.”<small>gapiryapti…</small></div>
+          </div></div>
+          <div class="l-pane-foot">
+            <div><h3>Gapir — u tushuntiradi</h3><p>Yozish shart emas. Savolni ovoz bilan ber — qo‘ng‘iroqdagidek jonli suhbatda javob oladi.</p></div>
+            <button class="l-btn l-btn-ghost" type="button" data-l-go="teacher">Sinab ko‘rish<svg class="l-ico"><use href="#l-i-arrow"/></svg></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="l-pane" tabindex="0" aria-expanded="false">
+        <div class="l-pane-tab"><span class="l-pane-num">02</span><span class="l-t">Rasmdan yechish</span><span class="l-pane-ic"><svg class="l-ico"><use href="#l-i-camera"/></svg></span></div>
+        <div class="l-pane-body">
+          <div class="l-pane-top"><span>02 / Rasmdan yechish</span><span>skanerlanmoqda</span></div>
+          <div class="l-preview"><div class="l-pv-scan">
+            <span class="l-mx l-small">№ 214.</span>
+            <span class="l-mx">2x² − 8 = 0</span>
+            <span class="l-mx l-small">x = ?</span>
+          </div></div>
+          <div class="l-pane-foot">
+            <div><h3>Suratga ol — yechim tayyor</h3><p>Daftar yoki darslikdagi masalani rasmga ol: har bir qadam va xatoing ko‘rsatiladi.</p></div>
+            <button class="l-btn l-btn-ghost" type="button" data-l-photo>Rasm yuklash<svg class="l-ico"><use href="#l-i-arrow"/></svg></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="l-pane" tabindex="0" aria-expanded="false">
+        <div class="l-pane-tab"><span class="l-pane-num">03</span><span class="l-t">Mock testlar</span><span class="l-pane-ic"><svg class="l-ico"><use href="#l-i-timer"/></svg></span></div>
+        <div class="l-pane-body">
+          <div class="l-pane-top"><span>03 / Mock testlar</span><span>Milliy sertifikat</span></div>
+          <div class="l-preview"><div class="l-pv-mock">
+            <div class="l-ring"><svg viewBox="0 0 120 120"><circle class="l-bg" cx="60" cy="60" r="50"/><circle class="l-fg" cx="60" cy="60" r="50"/></svg><div><b>36/45</b><small>to‘g‘ri</small></div></div>
+            <div class="l-mock-side">
+              <div class="l-timer"><span>Qolgan vaqt</span><b>01:24:10</b></div>
+              <div class="l-cells" id="l-cells"></div>
+              <div class="l-timer"><span>Zaif mavzu</span><b>Logarifm</b></div>
+            </div>
+          </div></div>
+          <div class="l-pane-foot">
+            <div><h3>Haqiqiy imtihon formatida</h3><p>Vaqt bilan ishla, natijani va har bir xatoning tahlilini darhol ko‘r.</p></div>
+            <button class="l-btn l-btn-ghost" type="button" data-l-go="mocktest">Mock boshlash<svg class="l-ico"><use href="#l-i-arrow"/></svg></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="l-pane" tabindex="0" aria-expanded="false">
+        <div class="l-pane-tab"><span class="l-pane-num">04</span><span class="l-t">SAT Math</span><span class="l-pane-ic"><svg class="l-ico"><use href="#l-i-target"/></svg></span></div>
+        <div class="l-pane-body">
+          <div class="l-pane-top"><span>04 / SAT Math</span><span>Algebra · 7/20</span></div>
+          <div class="l-preview"><div class="l-pv-sat">
+            <div class="l-q">If <span class="l-mx">3x − 5 = 16</span>, what is the value of <span class="l-mx">x</span>?</div>
+            <div class="l-opts"><span><i>A</i><span class="l-mx">5</span></span><span><i>B</i><span class="l-mx">6</span></span><span class="l-right"><i>C</i><span class="l-mx">7</span></span><span><i>D</i><span class="l-mx">11</span></span></div>
+          </div></div>
+          <div class="l-pane-foot">
+            <div><h3>Xorijga tayyorlov</h3><p>SAT Math mashqlari mavzu va daraja bo‘yicha, har biri tushuntirish bilan.</p></div>
+            <button class="l-btn l-btn-ghost" type="button" data-l-go="sat">Mashq qilish<svg class="l-ico"><use href="#l-i-arrow"/></svg></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="l-pane" tabindex="0" aria-expanded="false">
+        <div class="l-pane-tab"><span class="l-pane-num">05</span><span class="l-t">Kitoblar</span><span class="l-pane-ic"><svg class="l-ico"><use href="#l-i-book"/></svg></span></div>
+        <div class="l-pane-body">
+          <div class="l-pane-top"><span>05 / Kitoblar</span><span>Algebra 8 · 112-bet</span></div>
+          <div class="l-preview"><div class="l-pv-book">
+            <h5>§ 21. Viyet teoremasi</h5>
+            <div class="l-ln"></div><div class="l-ln l-s"></div>
+            <span class="l-hl">Keltirilgan kvadrat tenglama ildizlarining yig‘indisi qarama-qarshi ishora bilan olingan ikkinchi koeffitsiyentga teng.</span>
+            <div class="l-ln"></div><div class="l-ln l-s"></div>
+            <div class="l-tip"><b><svg class="l-ico" style="width:13px;height:13px"><use href="#l-i-spark"/></svg>USTOZ AI</b>Oddiyroq aytganda: <span class="l-mx">x₁ + x₂ = −p</span>. Misol bilan ko‘rsataymi?</div>
+          </div></div>
+          <div class="l-pane-foot">
+            <div><h3>Kitob ichida AI</h3><p>Darslikni o‘qiyotib, aynan shu sahifa bo‘yicha savol ber — o‘sha joyning o‘zida tushuntiradi.</p></div>
+            <button class="l-btn l-btn-ghost" type="button" data-l-go="books">Kutubxona<svg class="l-ico"><use href="#l-i-arrow"/></svg></button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="l-section" id="l-taqqoslash" data-glyph="2">
+  <div class="l-wrap">
+    <div class="l-section-head l-reveal">
+      <div class="l-label"><i>02</i>Nega Mathlvl</div>
+      <div><h2>Oddiy AI javob beradi. <span class="l-dim">Mathlvl imtihonga</span> <em>olib chiqadi.</em></h2></div>
+    </div>
+    <div class="l-compare l-reveal" role="table" aria-label="Mathlvl va oddiy AI chat">
+      <div class="l-row l-head" role="row"><span role="columnheader">Imkoniyat</span><span class="l-us" role="columnheader"><img src="/mathlvl-logo.png" alt="">Mathlvl</span><span role="columnheader">AI chat</span></div>
+      <div class="l-row" role="row"><span role="cell">Milliy sertifikat formatidagi mock<small>vaqt, ball va xatolar tahlili bilan</small></span><span class="l-us l-yes" role="cell"><svg class="l-ico"><use href="#l-i-check"/></svg></span><span class="l-no" role="cell"><svg class="l-ico"><use href="#l-i-x"/></svg></span></div>
+      <div class="l-row" role="row"><span role="cell">Seni eslab qoladi<small>zaif mavzular, oldingi xatolar</small></span><span class="l-us l-yes" role="cell"><svg class="l-ico"><use href="#l-i-check"/></svg></span><span class="l-part" role="cell">qisman</span></div>
+      <div class="l-row" role="row"><span role="cell">Diagnostika va shaxsiy o‘quv yo‘li</span><span class="l-us l-yes" role="cell"><svg class="l-ico"><use href="#l-i-check"/></svg></span><span class="l-no" role="cell"><svg class="l-ico"><use href="#l-i-x"/></svg></span></div>
+      <div class="l-row" role="row"><span role="cell">Darslik ichida savol berish<small>o‘qiyotgan sahifang bo‘yicha</small></span><span class="l-us l-yes" role="cell"><svg class="l-ico"><use href="#l-i-check"/></svg></span><span class="l-no" role="cell"><svg class="l-ico"><use href="#l-i-x"/></svg></span></div>
+      <div class="l-row" role="row"><span role="cell">O‘zbek maktab dasturi va atamalari</span><span class="l-us l-yes" role="cell"><svg class="l-ico"><use href="#l-i-check"/></svg></span><span class="l-part" role="cell">qisman</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="l-section" id="l-ilova" data-glyph="3">
+  <div class="l-wrap">
+    <div class="l-install l-wipe l-reveal">
+      <div>
+        <div class="l-label" style="padding:0 0 18px"><i>03</i>Ilova</div>
+        <h2>EDITH endi <em>cho‘ntagingda.</em></h2>
+        <p>Bosh ekrandan bir bosishda, to‘liq ekranda ochiladi. Do‘kon shart emas — bepul, bir daqiqada o‘rnatiladi.</p>
+        <div class="l-cta">
+          <button class="l-btn l-btn-primary" type="button" data-l-install="android"><svg class="l-ico" aria-hidden="true"><use href="#l-i-android"/></svg>Android’ga o‘rnatish</button>
+          <button class="l-btn l-btn-ghost" type="button" data-l-install="ios"><svg class="l-ico l-fill" aria-hidden="true"><use href="#l-i-apple"/></svg>iPhone</button>
+          <button class="l-btn l-btn-ghost" type="button" data-l-install="desktop"><svg class="l-ico" aria-hidden="true"><use href="#l-i-monitor"/></svg>Kompyuter</button>
+        </div>
+        <div class="l-steps"><span><i>1</i>O‘rnatish tugmasini bos</span><span><i>2</i>Bosh ekranga qo‘sh</span><span><i>3</i>Birinchi masalani yubor</span></div>
+      </div>
+      <div class="l-app-stage" aria-hidden="true"><div class="l-app-shadow"></div><div class="l-app-icon"><img src="/assets/install/icon-512.png" alt="" loading="lazy" width="200" height="200"></div></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="l-wrap">
+    <div class="l-foot">
+      <div>
+        <a class="l-brand" href="/"><img src="/mathlvl-logo.png" alt="" width="28" height="28">MATHLVL</a>
+        <p style="margin-top:14px;max-width:300px">O‘zbek tilidagi matematika ustozi: tushuntiradi, tekshiradi va imtihonga tayyorlaydi.</p>
+      </div>
+      <div><h6>Mahsulot</h6><ul><li><button type="button" data-l-go="teacher">EDITH</button></li><li><button type="button" data-l-go="mocktest">Mock testlar</button></li><li><button type="button" data-l-go="sat">SAT Math</button></li><li><button type="button" data-l-go="books">Kitoblar</button></li></ul></div>
+      <div><h6>Bog‘lanish</h6><ul><li><a href="https://www.instagram.com/mathlvl_org/" target="_blank" rel="noopener">Instagram</a></li><li><a href="https://t.me/mathlvl_admin" target="_blank" rel="noopener">Telegram</a></li></ul></div>
+    </div>
+    <div class="l-foot-base"><span>© 2026 Mathlvl</span><span>mathlvl.com</span></div>
+  </div>
+</footer>
+<div class="l-sheet" id="l-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="l-sheet-title">
+  <div class="l-sheet-card">
+    <button class="l-sheet-x" type="button" data-l-close aria-label="Yopish"><svg class="l-ico"><use href="#l-i-x"/></svg></button>
+    <h3 id="l-sheet-title">Ilovani o‘rnatish</h3>
+    <p class="l-sheet-sub">Mathlvl brauzer orqali o‘rnatiladi: do‘kon shart emas, bir daqiqa vaqt oladi.</p>
+    <ol class="l-sheet-list">
+      <li data-os="android"><svg class="l-ico"><use href="#l-i-android"/></svg><div><b>Android · Chrome</b><span>Menyu (⋮) → «Ilovani o‘rnatish» yoki «Bosh ekranga qo‘shish».</span></div></li>
+      <li data-os="ios"><svg class="l-ico l-fill"><use href="#l-i-apple"/></svg><div><b>iPhone · Safari</b><span>Ulashish tugmasi → «Bosh ekranga qo‘shish» → «Qo‘shish».</span></div></li>
+      <li data-os="desktop"><svg class="l-ico"><use href="#l-i-monitor"/></svg><div><b>Kompyuter · Chrome yoki Edge</b><span>Manzil satrining o‘ng tomonidagi o‘rnatish belgisi → «O‘rnatish».</span></div></li>
+    </ol>
+  </div>
+</div>
+</div>
+<!-- MATHLVL_LANDING_END -->
 
 <div class="stars" id="stars"></div>
 <div class="floaters" id="floaters"></div>
@@ -85,12 +362,17 @@
       <img class="mathlvl-logo-image" src="/assets/mobile-brand-v1.png" alt="MATHLVL logo" width="32" height="32">
       <span>MATHLVL</span>
     </div>
-    <button class="sidebar-nav-item active" data-sidebar-tab="home"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/><path d="M9.5 20v-6h5v6"/></svg></span>Bosh sahifa</button>
-    <button class="sidebar-nav-item" data-sidebar-tab="learning"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24"><path d="M4 5h6l2 2 2-2h6v15h-6l-2 2-2-2H4zM12 7v15"/></svg></span>O‘quv yo‘lim</button>
-    <button class="sidebar-nav-item" data-sidebar-tab="sat"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="m12 12 9-9M16 3h5v5"/></svg></span>SAT Math <span class="learning-nav-new">YANGI</span></button>
-    <button class="sidebar-nav-item" data-sidebar-tab="books"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg></span>Kitoblar</button>
-    <button class="sidebar-nav-item" data-sidebar-tab="teacher"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24"><path d="m12 3 1.4 4.1L17.5 8.5l-4.1 1.4L12 14l-1.4-4.1-4.1-1.4 4.1-1.4z"/></svg></span>Ustoz AI</button>
-    <button class="sidebar-nav-item" data-sidebar-tab="mocktest"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></span>Mock Test</button>
+    <button class="sidebar-nav-item active" data-sidebar-tab="home"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg></span>Bosh sahifa</button>
+    <button class="sidebar-nav-item" data-sidebar-tab="learning"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></svg></span>O‘quv yo‘lim</button>
+    <button class="sidebar-nav-item" data-sidebar-tab="teacher"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6A1.5 1.5 0 0 1 6 4.5h12A1.5 1.5 0 0 1 19.5 6v8.5A1.5 1.5 0 0 1 18 16h-7.5l-4 3.5V16H6a1.5 1.5 0 0 1-1.5-1.5z"/></svg></span>EDITH</button>
+    <button class="sidebar-nav-item" data-sidebar-tab="books"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.9 4.5 4.5 4.5v13c3.4 0 5.8.7 7.5 2 1.7-1.3 4.1-2 7.5-2v-13c-3.4 0-5.8.7-7.5 2zM12 6.5v13"/></svg></span>Kitoblar</button>
+    <button class="sidebar-nav-item" data-sidebar-tab="mocktest"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.2 1.6M9.5 2.8h5M18.6 6.4l1.2-1.2"/></svg></span>Mock test</button>
+    <button class="sidebar-nav-item" data-sidebar-tab="sat"><span class="ic"><svg class="nova-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l7-7M16 5h3v3"/></svg></span>SAT Math <span class="learning-nav-new">YANGI</span></button>
+    <div class="ml-plus-card" id="ml-plus-card">
+      <b>Mathlvl Plus</b>
+      <span>Kuniga 250 ta so‘rov, Plus kutubxonasi va mock tahlili.</span>
+      <button type="button" class="ml-plus-more" id="ml-plus-more">Batafsil</button>
+    </div>
 
     
     <div class="sidebar-profile-wrap" id="sidebar-profile-wrap">
@@ -148,23 +430,23 @@
 
   <nav class="bottom-nav" id="bottom-nav" aria-label="Asosiy navigatsiya">
     <button class="bottom-nav-item active" data-tab="home">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M3 11L12 3L21 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 10V20H19V10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Bosh sahifa</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
+      <span>Asosiy</span>
     </button>
-    <button class="bottom-nav-item" data-tab="teacher">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M4 4H20V16H7L4 19V4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-      <span>Ustoz AI</span>
+    <button class="bottom-nav-item bottom-nav-edith" data-tab="teacher">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="ml-bn-ava" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A895FF"/><stop offset="1" stop-color="#4B2FD6"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="url(#ml-bn-ava)"/><path d="M9.5 17.2h21" stroke="#0B0820" stroke-width="1.6" stroke-linecap="round"/><rect x="10.5" y="15.6" width="8.4" height="5.6" rx="2.6" fill="#0B0820"/><rect x="21.1" y="15.6" width="8.4" height="5.6" rx="2.6" fill="#0B0820"/><path d="M15 26.2c2.8 2.2 7.2 2.2 10 0" fill="none" stroke="#0B0820" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>EDITH</span>
     </button>
     <button class="bottom-nav-item" data-tab="books">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" stroke="currentColor" stroke-width="2"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" stroke="currentColor" stroke-width="2"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.9 4.5 4.5 4.5v13c3.4 0 5.8.7 7.5 2 1.7-1.3 4.1-2 7.5-2v-13c-3.4 0-5.8.7-7.5 2zM12 6.5v13"/></svg>
       <span>Kitoblar</span>
     </button>
     <button class="bottom-nav-item" data-tab="mocktest">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M7 3h10v4H7z" stroke="currentColor" stroke-width="2"/><path d="M5 5h14v16H5z" stroke="currentColor" stroke-width="2"/><path d="M8 11h8M8 15h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span>Mock Test</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.2 1.6M9.5 2.8h5M18.6 6.4l1.2-1.2"/></svg>
+      <span>Mock</span>
     </button>
     <button class="bottom-nav-item" id="bottom-nav-profile">
-      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2"/><path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.1-5.5 7.5-5.5s6.2 1.9 7.5 5.5"/></svg>
       <span>Profil</span>
     </button>
   </nav>
@@ -173,62 +455,8 @@
   <section class="panel learning-page" id="panel-sat" aria-label="SAT Math"><div id="sat-dashboard"></div></section>
   <!-- ===== HOME / SOLVE ===== -->
   <section class="panel active" id="panel-home">
+    <div id="ml-home" aria-live="off"></div>
     <div class="wow-home" id="wow-home">
-      <div class="wow-hero">
-        <div class="wow-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="wow-copy">
-          <div class="wow-pill"><span class="wow-live-dot"></span>Ustoz AI onlayn · o‘zbek tilida</div>
-          <h1 class="wow-title">Javobni emas — <span class="wow-grad">yechish yo‘lini</span> o‘rgatadigan matematika ilovasi</h1>
-          <p class="wow-sub">Masalani yozing yoki rasmga oling. Ustoz AI uni qadam-baqadam tushuntiradi, xatongizni topadi va keyingi safar eslab qoladi.</p>
-          <div class="wow-cta-row">
-            <button class="wow-btn wow-btn-primary" type="button" data-wow-action="solve">Bepul masala yechish <span aria-hidden="true">→</span></button>
-            <button class="wow-btn wow-btn-ghost" type="button" data-wow-target="teacher">Ustoz AI bilan gaplashish</button>
-          </div>
-          <div class="wow-chips">
-            <button type="button" data-wow-target="mocktest"><b>Milliy sertifikat</b> mock testlar</button>
-            <button type="button" data-wow-target="sat"><b>SAT Math</b> mashqlar</button>
-            <button type="button" data-wow-target="books"><b>Kitoblar</b> ichida AI</button>
-          </div>
-        </div>
-
-        <div class="wow-demo" aria-label="Ustoz AI masalani qanday yechishi namunasi">
-          <div class="wow-phone">
-            <div class="wow-phone-head">
-              <span class="wow-avatar">AI</span>
-              <span class="wow-phone-name"><b>Ustoz AI</b><small id="wow-demo-state">yechyapti…</small></span>
-              <span class="wow-phone-tag">LIVE</span>
-            </div>
-            <div class="wow-chat" id="wow-chat" aria-live="off">
-              <div class="wow-msg wow-user" id="wow-q">85² = ?</div>
-              <div class="wow-steps" id="wow-steps"></div>
-              <div class="wow-answer" id="wow-answer"></div>
-            </div>
-            <div class="wow-phone-input"><span>Masalangizni yozing…</span><i aria-hidden="true">↑</i></div>
-          </div>
-          <div class="wow-float wow-float-a" aria-hidden="true">✓ Xato topildi</div>
-          <div class="wow-float wow-float-b" aria-hidden="true">🧠 Eslab qoldim</div>
-        </div>
-      </div>
-
-      <div class="wow-why" aria-labelledby="wow-why-title">
-        <div class="wow-section-kicker">NEGA AYNAN MATHLVL?</div>
-        <h2 class="wow-section-title" id="wow-why-title">Oddiy AI chat javob beradi.<br><span class="wow-grad">Mathlvl imtihonga tayyorlaydi.</span></h2>
-        <div class="wow-compare" role="table" aria-label="Mathlvl va oddiy AI chat taqqoslash">
-          <div class="wow-row wow-row-head" role="row"><span role="columnheader"></span><span role="columnheader" class="wow-col-us">Mathlvl</span><span role="columnheader">Oddiy AI chat</span></div>
-          <div class="wow-row" role="row"><span role="cell">Milliy sertifikat formatidagi mock testlar va natija tahlili</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
-          <div class="wow-row" role="row"><span role="cell">Sizni eslab qoladi: zaif mavzular, oldingi xatolar</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-mid">qisman</span></div>
-          <div class="wow-row" role="row"><span role="cell">Diagnostika va shaxsiy o‘quv yo‘li</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
-          <div class="wow-row" role="row"><span role="cell">Kitob ichida AI: o‘qiyotgan sahifangiz bo‘yicha savol</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
-          <div class="wow-row" role="row"><span role="cell">O‘zbek maktab dasturi va atamalarida tushuntirish</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-mid">qisman</span></div>
-          <div class="wow-row" role="row"><span role="cell">SAT Math mashqlari bir joyda</span><span role="cell" class="wow-yes">✓</span><span role="cell" class="wow-no">✕</span></div>
-        </div>
-        <div class="wow-cards">
-          <button class="wow-card" type="button" data-wow-target="mocktest"><span class="wow-card-ic">📝</span><b>Real formatdagi mock</b><small>Vaqt bilan ishlang, ballingizni va xatolaringiz tahlilini darhol ko‘ring.</small></button>
-          <button class="wow-card" type="button" data-wow-target="learning"><span class="wow-card-ic">🎯</span><b>Sizga mos reja</b><small>Diagnostika qaysi mavzu zaifligini topadi va yo‘lingizni tuzadi.</small></button>
-          <button class="wow-card" type="button" data-wow-target="teacher"><span class="wow-card-ic">✨</span><b>24/7 shaxsiy ustoz</b><small>Tushunmaguningizcha boshqacha usulda qayta tushuntiradi.</small></button>
-        </div>
-      </div>
-
       <div class="wow-install" id="install-app">
         <img src="/assets/install/icon-192.png" alt="" width="56" height="56" class="wow-install-icon">
         <div class="wow-install-copy">
@@ -836,23 +1064,29 @@
   <span>Kirish</span>
 </button>
 
-<div id="mathlvl-auth-gate" hidden role="dialog" aria-modal="true" aria-labelledby="mathlvl-auth-title">
+<div id="mathlvl-auth-gate" hidden role="dialog" aria-modal="true" aria-labelledby="mathlvl-auth-title" aria-describedby="mathlvl-auth-copy">
   <div class="mathlvl-auth-card">
-    <button class="mathlvl-auth-close" id="mathlvl-auth-close" type="button" aria-label="Yopish">×</button>
-    <div class="mathlvl-auth-icon">
-      <svg viewBox="0 0 24 24"><path d="M12 3a5 5 0 0 0-5 5v3l-2 3h14l-2-3V8a5 5 0 0 0-5-5Z"/><path d="M10 18h4"/></svg>
+    <span class="mathlvl-auth-grab" aria-hidden="true"></span>
+    <button class="mathlvl-auth-close" id="mathlvl-auth-close" type="button" aria-label="Yopish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+    <div class="mathlvl-auth-icon" aria-hidden="true">
+      <svg viewBox="0 0 40 40"><defs><linearGradient id="mathlvl-auth-ava" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A895FF"/><stop offset="1" stop-color="#4B2FD6"/></linearGradient></defs><circle cx="20" cy="20" r="20" fill="url(#mathlvl-auth-ava)"/><path d="M9.5 17.2h21" stroke="#0B0820" stroke-width="1.6" stroke-linecap="round"/><rect x="10.5" y="15.6" width="8.4" height="5.6" rx="2.6" fill="#0B0820"/><rect x="21.1" y="15.6" width="8.4" height="5.6" rx="2.6" fill="#0B0820"/><path d="M15 26.2c2.8 2.2 7.2 2.2 10 0" fill="none" stroke="#0B0820" stroke-width="1.8" stroke-linecap="round"/><circle cx="13" cy="17.2" r="1" fill="#fff" opacity=".8"/></svg>
     </div>
-    <h2 class="mathlvl-auth-title" id="mathlvl-auth-title">Kirish yoki ro‘yxatdan o‘tish</h2>
-    <p class="mathlvl-auth-copy" id="mathlvl-auth-copy">Progressingiz saqlanishi uchun hisob bilan davom eting.</p>
+    <h2 class="mathlvl-auth-title" id="mathlvl-auth-title">Hisobingga kir</h2>
+    <p class="mathlvl-auth-copy" id="mathlvl-auth-copy">Progressing, suhbatlaring va natijalaring saqlanib boradi.</p>
+    <ul class="mathlvl-auth-perks">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v4.7h4.7M12 8v4.2l2.8 1.8"/></svg><span>EDITH seni eslab qoladi<small>oldingi suhbatlar va savollaring</small></span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M7 16v-4M11.5 16V8M16 16v-6"/></svg><span>Progress va mock natijalari saqlanadi</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="10" rx="1.5"/><rect x="15" y="9" width="6" height="11" rx="1.5"/><path d="M6 19h7"/></svg><span>Telefonda boshlab, kompyuterda davom et</span></li>
+    </ul>
     <div class="mathlvl-auth-actions">
       <button class="mathlvl-auth-provider mathlvl-auth-google" id="mathlvl-auth-google" type="button">
         <svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.6 9.2c0-.6-.05-1.2-.15-1.8H9v3.4h4.8c-.2 1.1-.85 2-1.8 2.6v2.2h2.9c1.7-1.55 2.7-3.85 2.7-6.4z"/><path fill="#34A853" d="M9 18c2.4 0 4.45-.8 5.9-2.15l-2.9-2.2c-.8.55-1.85.85-3 .85-2.3 0-4.25-1.55-4.95-3.65H1.05v2.3C2.5 15.95 5.5 18 9 18z"/><path fill="#FBBC05" d="M4.05 10.85c-.2-.55-.3-1.15-.3-1.85s.1-1.3.3-1.85V4.85H1.05C.4 6.15 0 7.55 0 9s.4 2.85 1.05 4.15l3-2.3z"/><path fill="#EA4335" d="M9 3.58c1.3 0 2.5.45 3.4 1.35l2.55-2.55C13.45.9 11.4 0 9 0 5.5 0 2.5 2.05 1.05 4.85l3 2.3C4.75 5.05 6.7 3.58 9 3.58z"/></svg>
-        <span>Google bilan kirish</span>
+        <span>Google bilan davom etish</span>
       </button>
-            <button class="mathlvl-auth-secondary" id="mathlvl-auth-later" type="button">Hozir emas</button>
+      <button class="mathlvl-auth-secondary" id="mathlvl-auth-later" type="button">Keyinroq</button>
     </div>
     <div class="mathlvl-auth-status" id="mathlvl-auth-status" role="status" aria-live="polite"></div>
-    <div class="mathlvl-auth-note">Google orqali kirsangiz, hisob va o‘qish jarayoni saqlanadi.</div>
+    <div class="mathlvl-auth-note">Google’dan faqat ism, email va profil rasmi olinadi.</div>
   </div>
 </div>
 
@@ -911,7 +1145,10 @@
 
 <dialog id="learning-dialog" class="learning-dialog" aria-labelledby="learning-dialog-title"></dialog>
 <script type="module" src="/assets/learning/learning.js"></script>
+<script type="module" src="/assets/home/home.js"></script>
+<script src="/assets/shell/shell.js" defer></script>
 <script id="mathlvl-wow-home-runtime" src="/assets/app/wow-home.js" defer></script>
+<script src="/assets/landing/landing.js" defer></script>
 </body>
 </html>
 
