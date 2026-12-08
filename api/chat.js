@@ -4,7 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -82,14 +82,22 @@ async function voiceHandler(req, res, action){
       catch(e){ out.voice = { found: false, message: String(e.message || '').slice(0,200) }; }
       try{ const silence = new Uint8Array(16000); out.stt = { ok: true, text: await transcribePcm(voiceKey, silence) }; }
       catch(e){ out.stt = { ok: false, code: e.code || null, message: String(e.message || '').slice(0,200) }; }
-      out.tts = [];
+      const fail = e => ({ ok: false, status: e.status || null, code: e.code || null, requestId: e.requestId || null, message: String(e.message || '').slice(0,140) });
       try{
-        const vid = (await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' })).id;
-        for(const model of ['', 'lison-v2', 'lison']){
-          try{ const wav = await synthesizeOnce(voiceKey, 'Salom, men EDITHman.', vid, { model }); out.tts.push({ model: model || 'default', ok: true, bytes: wav.length }); }
-          catch(e){ out.tts.push({ model: model || 'default', ok: false, status: e.status || null, code: e.code || null, message: String(e.message || '').slice(0,160) }); }
+        const all = await listVoices(voiceKey, {});
+        const v2 = await listVoices(voiceKey, { model: 'lison-v2' }).catch(() => []);
+        out.voices = { uz: all.map(v => `${v.name} [${v.kind}]`), lisonV2: v2.map(v => v.name) };
+        const tries = [];
+        const sardor = all.find(v => v.name.toLowerCase().includes('sardor'));
+        if(sardor) for(const model of ['', 'lison']) tries.push([sardor, model]);
+        for(const v of v2.filter(v => v.id !== sardor?.id).slice(0, 2)) tries.push([v, 'lison-v2']);
+        for(const v of all.filter(v => v.id !== sardor?.id && !v2.some(x => x.id === v.id)).slice(0, 2)) tries.push([v, '']);
+        out.tts = [];
+        for(const [v, model] of tries){
+          try{ const wav = await synthesizeOnce(voiceKey, 'Salom! Bugun nimani tushunamiz?', v.id, { model }); out.tts.push({ voice: v.name, model: model || 'default', ok: true, bytes: wav.length }); }
+          catch(e){ out.tts.push({ voice: v.name, model: model || 'default', ...fail(e) }); }
         }
-      }catch(e){ out.tts.push({ ok: false, message: String(e.message || '').slice(0,160) }); }
+      }catch(e){ out.tts = [fail(e)]; }
       return res.status(200).json(out);
     }
     if(action === 'voice-session'){
