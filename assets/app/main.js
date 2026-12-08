@@ -2409,7 +2409,7 @@ function showSignedInUI(user){
   setUserAvatar(document.getElementById('sidebar-footer-avatar'), user);
 
   document.getElementById('profile-name').textContent = user.name || user.email;
-  document.getElementById('profile-email').textContent = user.email || '';
+  document.getElementById('profile-email').textContent = user.handle || user.email || '';
 
   const sidebarName = document.getElementById('sidebar-footer-name');
   if(sidebarName) sidebarName.textContent = user.name || user.email || 'Profil';

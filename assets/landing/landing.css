@@ -358,3 +358,5 @@ html.ml-landing-on{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-s
 #ml-landing label.l-ask-input{text-transform:none;letter-spacing:normal;font:inherit;color:inherit;margin:0;padding:0;cursor:text}
 #ml-landing .l-ask-input input,#ml-landing .l-ask-input input:focus,#ml-landing .l-ask-input input:focus-visible{outline:0!important;box-shadow:none!important;border:0!important;background:transparent!important}
 #ml-landing .l-mock-side{max-width:250px}
+/* Narrow phones: the logo alone keeps both account buttons on one line. */
+@media (max-width:370px){#ml-landing .l-brand{font-size:0;gap:0}#ml-landing .l-nav-end{gap:2px}#ml-landing .l-nav-end .l-btn-sm{padding-left:14px;padding-right:14px}}

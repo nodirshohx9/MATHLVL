@@ -10,10 +10,8 @@
   const $ = id => document.getElementById(id);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const KEY_SIGNED_IN = 'mathlvl_signed_in';
-  const KEY_IN_APP = 'mathlvl_in_app';
   const KEY_PROBLEM = 'mathlvl_pending_problem';
   const forced = doc.dataset.ml === 'force';   // ?landing — preview even when signed in
-  const hardSkip = doc.dataset.ml === 'skip';  // deep link (?tab=) or installed app
 
   const store = {
     get: (s, k) => { try { return s.getItem(k); } catch { return null; } },
@@ -41,7 +39,6 @@
   }
 
   function leave(tab = 'home', { instant = false, then } = {}) {
-    store.set(sessionStorage, KEY_IN_APP, '1');
     const id = ++navId;
     const swap = () => {
       if (id !== navId) return;
@@ -58,13 +55,12 @@
 
   function show() {
     navId++;
-    store.set(sessionStorage, KEY_IN_APP, null);
     doc.classList.add('ml-landing-on');
     window.scrollTo(0, 0);
     motion.start();
   }
 
-  /* Back button from the app returns to the landing for signed-out visitors. */
+  /* Back from the app returns to the landing once signed out. */
   addEventListener('popstate', event => {
     if (event.state && event.state.mlApp) { navId++; if (isOn()) { doc.classList.remove('ml-landing-on'); motion.stop(); } return; }
     if (!signedIn && !isOn()) show();
@@ -76,14 +72,14 @@
     store.set(localStorage, KEY_SIGNED_IN, signedIn ? '1' : null);
     if (forced) return;
     if (signedIn && isOn()) { doc.classList.remove('ml-landing-on'); motion.stop(); }
-    // A stale "signed in" hint hid the landing; the session says otherwise.
-    if (!signedIn && !isOn() && !hardSkip && store.get(sessionStorage, KEY_IN_APP) !== '1') show();
+    // No guest mode: a stale "signed in" hint or a sign-out brings the landing back.
+    if (!signedIn && !isOn()) show();
   }
   addEventListener('mathlvl:authchange', event => onAuth(event.detail));
 
   /* ------------------------------------------------------------ actions */
-  /* Signed-out visitors stay on the landing: feature buttons open the sign-in sheet over it,
-     and part-05 opens the requested tab after the Google round trip. Only "Boshlash" enters as a guest. */
+  /* Signed-out visitors stay on the landing: every feature button opens the sign-in sheet over it,
+     and part-05 opens the requested tab after sign-in. */
   const GATE = { teacher: 'teacher', mocktest: 'mock', books: 'book', sat: 'generic', learning: 'generic' };
   function gate(feature, tab) {
     if (typeof window.requireMathlvlAuth === 'function') return window.requireMathlvlAuth(feature, tab) === true;
@@ -114,8 +110,8 @@
     leave('home', { instant: true, then: () => $('solve-file')?.click() });
   }
 
-  function login() {
-    if (typeof window.requireMathlvlAuth === 'function') window.requireMathlvlAuth('generic', 'home');
+  function account(mode) {
+    if (typeof window.openMathlvlAuth === 'function') window.openMathlvlAuth(mode, 'generic', 'home');
     else $('mathlvl-login-open')?.click();
   }
 
@@ -149,15 +145,17 @@
   }
 
   root.addEventListener('click', event => {
-    const el = event.target.closest('[data-l-go],[data-l-photo],[data-l-login],[data-l-install]');
+    const el = event.target.closest('[data-l-go],[data-l-photo],[data-l-login],[data-l-signup],[data-l-install]');
     if (!el) return;
     event.preventDefault();
     if (el.hasAttribute('data-l-go')) {
       const tab = el.dataset.lGo;
-      if (tab !== 'home' && !signedIn) gate(GATE[tab] || 'generic', tab);
-      else leave(tab);
+      if (signedIn) leave(tab);
+      else if (tab === 'home') account('register');
+      else gate(GATE[tab] || 'generic', tab);
     } else if (el.hasAttribute('data-l-photo')) photo();
-    else if (el.hasAttribute('data-l-login')) login();
+    else if (el.hasAttribute('data-l-login')) account('login');
+    else if (el.hasAttribute('data-l-signup')) signedIn ? leave('home') : account('register');
     else install(el.dataset.lInstall);
   });
 
@@ -181,6 +179,16 @@
     const field = $('solve-text');
     if (field && !field.value) { field.value = pending; field.dispatchEvent(new Event('input', { bubbles: true })); }
     store.set(sessionStorage, KEY_PROBLEM, null);
+  }
+
+  /* A failed Google round trip lands here with ?login_error: reopen the sheet and say so. */
+  if (store.get(sessionStorage, 'mathlvl_login_error') === '1') {
+    store.set(sessionStorage, 'mathlvl_login_error', null);
+    addEventListener('load', () => {
+      account('login');
+      const status = $('mathlvl-auth-status');
+      if (status) status.textContent = 'Google bilan kirib bo‘lmadi. Qayta urinib ko‘ring.';
+    }, { once: true });
   }
 
   /* ------------------------------------------------------------ static wiring */
