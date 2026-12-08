@@ -100,3 +100,21 @@ test('speech synthesis returns WAV bytes, waits on queued generations, and repor
   const denied = async () => ({ status: 403, json: async () => ({ error: { code: 'insufficient_scope', message: 'no tts' } }) });
   await assert.rejects(synthesize('k', 'Salom', 'voice_s', { fetcher: denied }), /no tts/);
 });
+
+test('speech synthesis falls back to another model when the default fails, then remembers it', async () => {
+  const { resetModelCache } = await import('../lib/voice.js');
+  resetModelCache();
+  const seen = [];
+  const fetcher = async (url, init) => {
+    const model = JSON.parse(init.body).model_id || 'default';
+    seen.push(model);
+    if (model !== 'lison-v2') return { status: 500, json: async () => ({ error: { code: 'internal_error', message: 'boom' } }) };
+    return { status: 200, arrayBuffer: async () => new Uint8Array([1, 2]).buffer };
+  };
+  assert.equal((await synthesize('k', 'Salom', 'v', { fetcher })).length, 2);
+  assert.deepEqual(seen, ['default', 'lison-v2']);
+  seen.length = 0;
+  await synthesize('k', 'Yana', 'v', { fetcher });
+  assert.deepEqual(seen, ['lison-v2']);
+  resetModelCache();
+});

@@ -4,7 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -82,8 +82,14 @@ async function voiceHandler(req, res, action){
       catch(e){ out.voice = { found: false, message: String(e.message || '').slice(0,200) }; }
       try{ const silence = new Uint8Array(16000); out.stt = { ok: true, text: await transcribePcm(voiceKey, silence) }; }
       catch(e){ out.stt = { ok: false, code: e.code || null, message: String(e.message || '').slice(0,200) }; }
-      try{ const wav = await synthesize(voiceKey, 'Salom', (await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' })).id, { model: process.env.VOICELAB_MODEL || '' }); out.tts = { ok: true, bytes: wav.length }; }
-      catch(e){ out.tts = { ok: false, status: e.status || null, code: e.code || null, message: String(e.message || '').slice(0,200) }; }
+      out.tts = [];
+      try{
+        const vid = (await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' })).id;
+        for(const model of ['', 'lison-v2', 'lison']){
+          try{ const wav = await synthesizeOnce(voiceKey, 'Salom, men EDITHman.', vid, { model }); out.tts.push({ model: model || 'default', ok: true, bytes: wav.length }); }
+          catch(e){ out.tts.push({ model: model || 'default', ok: false, status: e.status || null, code: e.code || null, message: String(e.message || '').slice(0,160) }); }
+        }
+      }catch(e){ out.tts.push({ ok: false, message: String(e.message || '').slice(0,160) }); }
       return res.status(200).json(out);
     }
     if(action === 'voice-session'){
@@ -132,7 +138,8 @@ async function voiceHandler(req, res, action){
     return res.status(200).json({ segments });
   }catch(error){
     console.error('VOICE_ERROR', action, error?.status || '', error?.code || '', error?.message || error);
-    return res.status(503).json({error:'Ovozli xizmat bilan ulanib bo‘lmadi. Qayta urinib ko‘ring.'});
+    const code = typeof error?.code === 'string' ? error.code.replace(/[^a-z_]/gi,'').slice(0,40) : '';
+    return res.status(503).json({error:`Ovozli xizmat bilan ulanib bo‘lmadi${code ? ` (${code})` : ''}. Qayta urinib ko‘ring.`});
   }
 }
 
