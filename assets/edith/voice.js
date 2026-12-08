@@ -40,7 +40,7 @@ async function api(action, body) {
 
 // ---------- listening ----------
 async function openStt() {
-  const { stt } = s.sttTicket ? { stt: s.sttTicket } : await api('voice-session');
+  const { stt } = s.sttTicket ? { stt: s.sttTicket } : await api('voice-ticket');
   s.sttTicket = null;
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(stt.url);
@@ -61,8 +61,8 @@ async function openStt() {
         else if (s?.state === 'thinking' && !s.turnBusy) setState('listening');
       }
     };
-    ws.onerror = () => { if (!ready) reject(new Error('STT ulanmadi')); };
-    ws.onclose = () => { if (s && s.stt === ws) s.stt = null; };
+    ws.onerror = () => {};
+    ws.onclose = ev => { if (!ready) { console.warn('EDITH STT closed', ev.code, ev.reason); reject(new Error('Nutqni tanish xizmatiga ulanib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.')); } if (s && s.stt === ws) s.stt = null; };
     setTimeout(() => { if (!ready) { try { ws.close(); } catch {} reject(new Error('STT javob bermadi')); } }, 8000);
   });
 }

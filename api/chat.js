@@ -4,7 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, mintTicket, resolveVoice, dayKey as voiceDayKey } from '../lib/voice.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, mintTicket, resolveVoice, probeWebSocket, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -66,13 +66,31 @@ function toGeminiParts(content) {
 
 async function voiceHandler(req, res, action){
   res.setHeader('Cache-Control','private, no-store');
-  if(req.method !== 'POST') return res.status(405).json({error:'Faqat POST so‘rovi qabul qilinadi'});
+  if(req.method !== 'POST' && !(req.method === 'GET' && action === 'voice-diag')) return res.status(405).json({error:'Faqat POST so‘rovi qabul qilinadi'});
   if(req.headers.origin && req.headers.origin !== `https://${req.headers.host}`) return res.status(403).json({error:'Forbidden'});
   const session = verifySession(req);
   if(!session) return res.status(401).json({error:'Ovozli suhbat uchun hisobingizga kiring.'});
   const voiceKey = process.env.VOICELAB_API_KEY;
   if(!voiceKey) return res.status(503).json({error:'not_configured', message:'Ovozli suhbat hali sozlanmagan.'});
   try{
+    if(action === 'voice-diag'){
+      const out = {};
+      for(const service of ['stt','tts']){
+        try{
+          const t = await mintTicket(voiceKey, service);
+          out[service] = { ticket: 'ok', host: new URL(t.url).host, path: new URL(t.url).pathname, probes: await Promise.all([probeWebSocket(t.url, null), probeWebSocket((await mintTicket(voiceKey, service)).url, `https://${req.headers.host}`)]) };
+        }catch(e){ out[service] = { ticket: 'failed', status: e.status || null, code: e.code || null, message: String(e.message || '').slice(0,200) }; }
+      }
+      try{ const v = await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' }); out.voice = { found: true, name: v.name }; }
+      catch(e){ out.voice = { found: false, message: String(e.message || '').slice(0,200) }; }
+      return res.status(200).json(out);
+    }
+    if(action === 'voice-ticket'){
+      const id = crypto.createHash('sha256').update(String(session.email).toLowerCase()).digest('hex').slice(0,32);
+      const used = Number(await redisCommand(['GET', `mathlvl:voice:sess:${id}:${voiceDayKey()}`])) || 0;
+      if(used < 1 || used > VOICE_SESSIONS_PER_DAY) return res.status(429).json({error:'Avval ovozli suhbatni boshlang.'});
+      return res.status(200).json({ stt: await mintTicket(voiceKey, 'stt') });
+    }
     if(action === 'voice-session'){
       const id = crypto.createHash('sha256').update(String(session.email).toLowerCase()).digest('hex').slice(0,32);
       const key = `mathlvl:voice:sess:${id}:${voiceDayKey()}`;
@@ -131,7 +149,7 @@ export default async function handler(req, res) {
     catch{return res.status(503).json({error:'Suhbat xotirasi hozir mavjud emas.'});}
   }
 
-  if(req.query?.action === 'voice-session' || req.query?.action === 'voice-turn'){
+  if(['voice-session','voice-turn','voice-ticket','voice-diag'].includes(req.query?.action)){
     return voiceHandler(req, res, req.query.action);
   }
 
