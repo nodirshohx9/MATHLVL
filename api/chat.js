@@ -4,7 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, mintTicket, resolveVoice, probeWebSocket, dayKey as voiceDayKey } from '../lib/voice.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -73,32 +73,44 @@ async function voiceHandler(req, res, action){
   const voiceKey = process.env.VOICELAB_API_KEY;
   if(!voiceKey) return res.status(503).json({error:'not_configured', message:'Ovozli suhbat hali sozlanmagan.'});
   try{
+    const userId = crypto.createHash('sha256').update(String(session.email).toLowerCase()).digest('hex').slice(0,32);
+    const dayCounter = `mathlvl:voice:sess:${userId}:${voiceDayKey()}`;
+    const voiceAllowed = async () => { const used = Number(await redisCommand(['GET', dayCounter])) || 0; return !REDIS_URL || (used >= 1 && used <= VOICE_SESSIONS_PER_DAY); };
     if(action === 'voice-diag'){
-      const out = {};
-      for(const service of ['stt','tts']){
-        try{
-          const t = await mintTicket(voiceKey, service);
-          out[service] = { ticket: 'ok', host: new URL(t.url).host, path: new URL(t.url).pathname, probes: await Promise.all([probeWebSocket(t.url, null), probeWebSocket((await mintTicket(voiceKey, service)).url, `https://${req.headers.host}`)]) };
-        }catch(e){ out[service] = { ticket: 'failed', status: e.status || null, code: e.code || null, message: String(e.message || '').slice(0,200) }; }
-      }
+      const out = { node: process.version, websocket: typeof globalThis.WebSocket === 'function' };
       try{ const v = await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' }); out.voice = { found: true, name: v.name }; }
       catch(e){ out.voice = { found: false, message: String(e.message || '').slice(0,200) }; }
+      try{ const silence = new Uint8Array(16000); out.stt = { ok: true, text: await transcribePcm(voiceKey, silence) }; }
+      catch(e){ out.stt = { ok: false, code: e.code || null, message: String(e.message || '').slice(0,200) }; }
+      try{ const wav = await synthesize(voiceKey, 'Salom', (await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' })).id, { model: process.env.VOICELAB_MODEL || '' }); out.tts = { ok: true, bytes: wav.length }; }
+      catch(e){ out.tts = { ok: false, status: e.status || null, code: e.code || null, message: String(e.message || '').slice(0,200) }; }
       return res.status(200).json(out);
     }
-    if(action === 'voice-ticket'){
-      const id = crypto.createHash('sha256').update(String(session.email).toLowerCase()).digest('hex').slice(0,32);
-      const used = Number(await redisCommand(['GET', `mathlvl:voice:sess:${id}:${voiceDayKey()}`])) || 0;
-      if(used < 1 || used > VOICE_SESSIONS_PER_DAY) return res.status(429).json({error:'Avval ovozli suhbatni boshlang.'});
-      return res.status(200).json({ stt: await mintTicket(voiceKey, 'stt') });
-    }
     if(action === 'voice-session'){
-      const id = crypto.createHash('sha256').update(String(session.email).toLowerCase()).digest('hex').slice(0,32);
-      const key = `mathlvl:voice:sess:${id}:${voiceDayKey()}`;
-      const count = Number(await redisCommand(['INCR', key])) || 0;
-      if(count === 1) await redisCommand(['EXPIRE', key, 172800]);
+      const count = Number(await redisCommand(['INCR', dayCounter])) || 0;
+      if(count === 1) await redisCommand(['EXPIRE', dayCounter, 172800]);
       if(count > VOICE_SESSIONS_PER_DAY) return res.status(429).json({error:'Bugungi ovozli suhbatlar soni tugadi. Ertaga davom etamiz yoki yozma chatdan foydalaning.'});
-      const stt = await mintTicket(voiceKey, 'stt');
-      return res.status(200).json({ stt });
+      const voice = await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' });
+      return res.status(200).json({ ok: true, voice: voice.name || null });
+    }
+    if(action === 'voice-stt'){
+      if(!(await voiceAllowed())) return res.status(429).json({error:'Avval ovozli suhbatni boshlang.'});
+      const b64 = typeof req.body?.audio === 'string' ? req.body.audio : '';
+      const pcm = Buffer.from(b64, 'base64');
+      if(!pcm.length || pcm.length > MAX_UTTERANCE_BYTES) return res.status(400).json({error:'Ovoz yozuvi juda uzun yoki bo‘sh.'});
+      const text = await transcribePcm(voiceKey, new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length - (pcm.length % 2)));
+      return res.status(200).json({ text });
+    }
+    if(action === 'voice-tts'){
+      if(!(await voiceAllowed())) return res.status(429).json({error:'Avval ovozli suhbatni boshlang.'});
+      const say = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 600) : '';
+      if(!say) return res.status(400).json({error:'Matn yo‘q.'});
+      const voice = await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' });
+      const wav = await synthesize(voiceKey, say, voice.id, { model: process.env.VOICELAB_MODEL || '' });
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Content-Length', String(wav.length));
+      res.status(200);
+      return res.end(wav);
     }
     const input = validateTurnInput(req.body);
     if(input.error) return res.status(400).json({error:input.error});
@@ -108,20 +120,16 @@ async function voiceHandler(req, res, action){
     try { usage = await consumeAiUsage(session.email); }
     catch { return res.status(503).json({error:'AI limiti vaqtincha olinmadi.'}); }
     if(!usage.ok) return res.status(usage.status).json({error:usage.message});
-    const [upstream, voice] = await Promise.all([
-      requestGeminiWithFallback(apiKey, {
-        contents: turnContents(input),
-        systemInstruction: { parts: [{ text: VOICE_SYSTEM }] },
-        generationConfig: { maxOutputTokens: 3000, temperature: 0.5, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } }
-      }),
-      resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' })
-    ]);
+    const upstream = await requestGeminiWithFallback(apiKey, {
+      contents: turnContents(input),
+      systemInstruction: { parts: [{ text: VOICE_SYSTEM }] },
+      generationConfig: { maxOutputTokens: 3000, temperature: 0.5, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } }
+    });
     if(!upstream?.response?.ok) return res.status(503).json({error:'EDITH hozir band. Bir oz kutib qayta ayting.'});
     const text = (upstream.data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
     const segments = sanitizeTurn(text);
     if(!segments.length) return res.status(502).json({error:'EDITH javobini tushunib bo‘lmadi. Qayta ayting.'});
-    const tts = await Promise.all(segments.map(() => mintTicket(voiceKey, 'tts')));
-    return res.status(200).json({ segments, voiceId: voice.id, model: process.env.VOICELAB_MODEL || '', tts });
+    return res.status(200).json({ segments });
   }catch(error){
     console.error('VOICE_ERROR', action, error?.status || '', error?.code || '', error?.message || error);
     return res.status(503).json({error:'Ovozli xizmat bilan ulanib bo‘lmadi. Qayta urinib ko‘ring.'});
@@ -149,7 +157,7 @@ export default async function handler(req, res) {
     catch{return res.status(503).json({error:'Suhbat xotirasi hozir mavjud emas.'});}
   }
 
-  if(['voice-session','voice-turn','voice-ticket','voice-diag'].includes(req.query?.action)){
+  if(['voice-session','voice-turn','voice-stt','voice-tts','voice-diag'].includes(req.query?.action)){
     return voiceHandler(req, res, req.query.action);
   }
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateTurnInput, sanitizeTurn, sanitizeOp, turnContents, mintTicket, resolveVoice, resetVoiceCache } from '../lib/voice.js';
+import { validateTurnInput, sanitizeTurn, sanitizeOp, turnContents, mintTicket, resolveVoice, resetVoiceCache, transcribePcm, synthesize } from '../lib/voice.js';
 
 test('turn input is trimmed, bounded and history roles are filtered', () => {
   assert.ok(validateTurnInput({ text: '   ' }).error);
@@ -58,4 +58,45 @@ test('the Sardor voice is preferred, an explicit id wins', async () => {
   resetVoiceCache();
   const none = async () => ({ ok: true, json: async () => ({ data: [{ id: 'voice_a', display_name: 'Gulnoza', language: 'uz' }] }) });
   assert.equal((await resolveVoice('k', { fetcher: none })).id, 'voice_a');
+});
+
+const ticketFetch = async () => ({ ok: true, status: 201, json: async () => ({ ticket: 'T', websocket_url: 'wss://api.voicelab.uz/v1/stt/stream' }) });
+
+test('server transcription streams the utterance, commits and returns the final text', async () => {
+  const sent = [];
+  class FakeWS {
+    constructor(url) { this.url = url; setTimeout(() => this.onmessage({ data: JSON.stringify({ event: 'ready' }) }), 1); }
+    send(d) {
+      sent.push(typeof d === 'string' ? JSON.parse(d) : d.byteLength);
+      if (typeof d === 'string' && JSON.parse(d).type === 'commit') setTimeout(() => this.onmessage({ data: JSON.stringify({ event: 'final', text: ' Salom ' }) }), 1);
+    }
+    close() {}
+  }
+  const text = await transcribePcm('k', new Uint8Array(70000), { WebSocketImpl: FakeWS, fetcher: ticketFetch });
+  assert.equal(text, 'Salom');
+  assert.equal(sent[0].type, 'start');
+  assert.equal(sent[0].sample_rate, 16000);
+  assert.deepEqual(sent.slice(1, -1), [32000, 32000, 6000]);
+  assert.equal(sent.at(-1).type, 'commit');
+  assert.equal(await transcribePcm('k', new Uint8Array(100), { WebSocketImpl: FakeWS, fetcher: ticketFetch }), '');
+});
+
+test('server transcription surfaces VoiceLab errors', async () => {
+  class ErrWS { constructor() { setTimeout(() => this.onmessage({ data: JSON.stringify({ event: 'error', code: 'invalid_audio', message: 'bad audio' }) }), 1); } send() {} close() {} }
+  await assert.rejects(transcribePcm('k', new Uint8Array(8000), { WebSocketImpl: ErrWS, fetcher: ticketFetch }), /bad audio/);
+});
+
+test('speech synthesis returns WAV bytes, waits on queued generations, and reports failures', async () => {
+  const wav = new Uint8Array([82, 73, 70, 70]);
+  const direct = async (url, init) => { assert.equal(JSON.parse(init.body).voice_id, 'voice_s'); return { status: 200, arrayBuffer: async () => wav.buffer }; };
+  assert.equal((await synthesize('k', 'Salom', 'voice_s', { fetcher: direct })).length, 4);
+  let polls = 0;
+  const queued = async url => {
+    if (url.endsWith('/v1/tts')) return { status: 202, json: async () => ({ id: 'g1', status_url: '/v1/tts/generations/g1' }) };
+    if (url.includes('/generations/')) return { json: async () => (++polls < 2 ? { status: 'processing' } : { status: 'completed', audio_url: 'https://cdn/x.wav' }) };
+    return { arrayBuffer: async () => wav.buffer };
+  };
+  assert.equal((await synthesize('k', 'Salom', 'voice_s', { fetcher: queued })).length, 4);
+  const denied = async () => ({ status: 403, json: async () => ({ error: { code: 'insufficient_scope', message: 'no tts' } }) });
+  await assert.rejects(synthesize('k', 'Salom', 'voice_s', { fetcher: denied }), /no tts/);
 });

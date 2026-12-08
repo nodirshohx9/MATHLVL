@@ -39,39 +39,8 @@ async function api(action, body) {
 }
 
 // ---------- listening ----------
-async function openStt() {
-  const { stt } = s.sttTicket ? { stt: s.sttTicket } : await api('voice-ticket');
-  s.sttTicket = null;
-  return new Promise((resolve, reject) => {
-    const ws = new WebSocket(stt.url);
-    ws.binaryType = 'arraybuffer';
-    let ready = false;
-    ws.onmessage = ev => {
-      if (typeof ev.data !== 'string') return;
-      let msg; try { msg = JSON.parse(ev.data); } catch { return; }
-      if (msg.event === 'ready' && !ready) {
-        ready = true;
-        ws.send(JSON.stringify({ type: 'start', language: 'uz', audio_format: 'pcm_s16le', sample_rate: 16000, channels: 1, word_timestamps: false }));
-        resolve(ws);
-      } else if (msg.event === 'final') {
-        onTranscript(String(msg.text || '').trim());
-      } else if (msg.event === 'error') {
-        console.warn('EDITH STT', msg.code, msg.message);
-        if (!ready) reject(new Error(msg.message || 'STT'));
-        else if (s?.state === 'thinking' && !s.turnBusy) setState('listening');
-      }
-    };
-    ws.onerror = () => {};
-    ws.onclose = ev => { if (!ready) { console.warn('EDITH STT closed', ev.code, ev.reason); reject(new Error('Nutqni tanish xizmatiga ulanib bo‘lmadi. Birozdan keyin qayta urinib ko‘ring.')); } if (s && s.stt === ws) s.stt = null; };
-    setTimeout(() => { if (!ready) { try { ws.close(); } catch {} reject(new Error('STT javob bermadi')); } }, 8000);
-  });
-}
-
-async function ensureStt() {
-  if (s.stt && s.stt.readyState === WebSocket.OPEN) return s.stt;
-  if (!s.sttOpening) s.sttOpening = openStt().then(ws => { s.stt = ws; return ws; }).finally(() => { if (s) s.sttOpening = null; });
-  return s.sttOpening;
-}
+// VoiceLab refuses realtime sockets from browsers on our origin, so each utterance goes to our server.
+const MAX_FRAMES = 50 * 30; // 20 ms frames, 30 s cap
 
 function onFrame({ pcm, rms }) {
   if (!s || s.muted) return;
@@ -88,121 +57,96 @@ function onFrame({ pcm, rms }) {
       s.inSpeech = true; s.speechStart = now; s.lastLoud = now; s.loudSince = null;
       s.segment = s.preroll.splice(0);
       setState('listening', 'Eshityapman…');
-      ensureStt().catch(err => fail(err));
     }
     return;
   }
   s.segment.push(pcm);
   if (loud) s.lastLoud = now;
-  if (s.stt && s.stt.readyState === WebSocket.OPEN) { for (const f of s.segment.splice(0)) s.stt.send(f); }
-  if (now - s.lastLoud > VAD.silenceMs) {
+  if (now - s.lastLoud > VAD.silenceMs || s.segment.length >= MAX_FRAMES) {
     s.inSpeech = false;
     if (s.lastLoud - s.speechStart < VAD.minSpeechMs) { s.segment = []; setState('listening'); return; }
-    finishSegment();
+    const frames = s.segment.splice(0);
+    transcribe(frames);
   }
 }
 
-async function finishSegment() {
-  setState('thinking');
-  try {
-    const ws = await ensureStt();
-    for (const f of s.segment.splice(0)) ws.send(f);
-    ws.send(JSON.stringify({ type: 'commit' }));
-  } catch (err) { fail(err); }
+function toBase64(frames) {
+  let total = 0;
+  for (const f of frames) total += f.byteLength;
+  const bytes = new Uint8Array(total);
+  let off = 0;
+  for (const f of frames) { bytes.set(new Uint8Array(f), off); off += f.byteLength; }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
 }
 
-function onTranscript(text) {
-  if (!s) return;
-  if (!text) { setState('listening'); return; }
-  caption('user', text);
-  turn(text);
+async function transcribe(frames) {
+  const mine = ++s.heardId;
+  setState('thinking', 'Tushunyapman…');
+  try {
+    const { text } = await api('voice-stt', { audio: toBase64(frames) });
+    if (!s || mine !== s.heardId) return;
+    if (!text) { setState('listening', 'Eshitmadim, qayta ayting'); return; }
+    caption('user', text);
+    turn(text);
+  } catch (err) {
+    if (!s || mine !== s.heardId) return;
+    statusEl.textContent = err.message;
+    setTimeout(() => s && s.state === 'thinking' && setState('listening'), 2500);
+  }
 }
 
 // ---------- thinking ----------
 async function turn(text) {
   if (!s) return;
   const mine = ++s.turnId;
-  s.turnBusy = true;
   setState('thinking');
   try {
     const data = await api('voice-turn', { text, history: s.history.slice(-10), board: board.summary(), cursorY: board.cursorY() });
     if (!s || mine !== s.turnId) return;
     s.history.push({ role: 'user', text }, { role: 'edith', text: data.segments.map(x => x.say).join(' ') });
-    await speak(data, mine);
+    await speak(data.segments, mine);
   } catch (err) {
     if (!s || mine !== s.turnId) return;
     statusEl.textContent = err.message;
     setTimeout(() => s && s.state !== 'speaking' && setState('listening'), 2500);
-  } finally {
-    if (s && mine === s.turnId) s.turnBusy = false;
   }
 }
 
 // ---------- speaking ----------
-function openTts(ticket, text, voiceId, model) {
-  const chunks = [];
-  const job = { chunks, done: false, failed: false, ws: null, onChunk: null };
-  const ws = new WebSocket(ticket.url);
-  ws.binaryType = 'arraybuffer';
-  job.ws = ws;
-  ws.onmessage = ev => {
-    if (typeof ev.data !== 'string') { chunks.push(ev.data); job.onChunk?.(); return; }
-    let msg; try { msg = JSON.parse(ev.data); } catch { return; }
-    if (msg.event === 'ready') {
-      const body = { text, language: 'uz', voice_id: voiceId, speed: 1 };
-      if (model) body.model_id = model;
-      ws.send(JSON.stringify(body));
-    } else if (msg.event === 'done' || msg.event === 'interrupted') { job.done = true; job.onChunk?.(); try { ws.close(); } catch {} }
-    else if (msg.event === 'error') { console.warn('EDITH TTS', msg.code, msg.message); job.failed = true; job.done = true; job.onChunk?.(); }
-  };
-  ws.onerror = () => { job.failed = true; job.done = true; job.onChunk?.(); };
-  ws.onclose = () => { job.done = true; job.onChunk?.(); };
-  return job;
+async function fetchAudio(text, signal) {
+  const res = await fetch('/api/chat?action=voice-tts', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal });
+  if (!res.ok) throw new Error('tts');
+  return s.ctx.decodeAudioData(await res.arrayBuffer());
 }
 
-function pcmToBuffer(ctx, data) {
-  const pcm = new Int16Array(data.byteLength >> 1);
-  new Uint8Array(pcm.buffer).set(new Uint8Array(data, 0, pcm.length * 2));
-  const buf = ctx.createBuffer(1, pcm.length, 24000);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 0x8000;
-  return buf;
-}
-
-async function speak(data, mine) {
+async function speak(segments, mine) {
   const ctx = s.ctx;
-  // Open every segment's socket now so later segments are ready when earlier ones finish.
-  const jobs = data.segments.map((seg, i) => openTts(data.tts[i], seg.say, data.voiceId, data.model));
-  s.jobs = jobs;
+  const abort = new AbortController();
+  s.abort = abort;
+  // Request every segment's audio at once so later sentences are ready when earlier ones end.
+  const audios = segments.map(seg => fetchAudio(seg.say, abort.signal).catch(() => null));
   setState('speaking');
   let at = Math.max(ctx.currentTime + 0.05, s.playEnd || 0);
-  for (let i = 0; i < jobs.length; i++) {
+  for (let i = 0; i < segments.length; i++) {
+    const buf = await audios[i];
     if (!s || mine !== s.turnId) return;
-    const job = jobs[i], seg = data.segments[i];
-    let started = false, read = 0;
+    const seg = segments[i];
     caption('edith', seg.say);
-    while (true) {
-      while (read < job.chunks.length) {
-        const buf = pcmToBuffer(ctx, job.chunks[read++]);
-        if (!buf.length) continue;
-        const src = ctx.createBufferSource();
-        src.buffer = buf; src.connect(ctx.destination);
-        at = Math.max(at, ctx.currentTime + 0.02);
-        src.start(at);
-        s.sources.push(src);
-        if (!started) { started = true; const delay = Math.max(0, (at - ctx.currentTime) * 1000); setTimeout(() => { if (s && mine === s.turnId) board.draw(seg.draw); }, delay); }
-        at += buf.duration;
-      }
-      if (job.done && read >= job.chunks.length) break;
-      await new Promise(r => { job.onChunk = r; setTimeout(r, 400); });
-      if (!s || mine !== s.turnId) return;
-    }
-    if (!started) board.draw(seg.draw); // no audio (TTS failed): still show the board
-    if (job.failed && !started) statusEl.textContent = 'Ovoz chiqmadi, doskaga yozdim.';
+    if (!buf) { board.draw(seg.draw); statusEl.textContent = 'Ovoz chiqmadi, doskaga yozdim.'; continue; }
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.connect(ctx.destination);
+    at = Math.max(at, ctx.currentTime + 0.03);
+    src.start(at);
+    s.sources.push(src);
+    const delay = Math.max(0, (at - ctx.currentTime) * 1000);
+    setTimeout(() => { if (s && mine === s.turnId) board.draw(seg.draw); }, delay);
+    at += buf.duration + 0.15;
   }
   s.playEnd = at;
   const waitMs = Math.max(0, (at - ctx.currentTime) * 1000);
-  setTimeout(() => { if (s && mine === s.turnId && s.state === 'speaking') { s.sources = []; setState(s.muted ? 'muted' : 'listening'); } }, waitMs + 150);
+  setTimeout(() => { if (s && mine === s.turnId && s.state === 'speaking') { s.sources = []; setState(s.muted ? 'muted' : 'listening'); } }, waitMs + 100);
 }
 
 function interrupt() {
@@ -210,8 +154,7 @@ function interrupt() {
   s.turnId++;
   for (const src of s.sources) { try { src.stop(); } catch {} }
   s.sources = []; s.playEnd = 0;
-  for (const job of s.jobs || []) { try { job.ws.send(JSON.stringify({ action: 'interrupt' })); job.ws.close(); } catch {} }
-  s.jobs = [];
+  try { s.abort?.abort(); } catch {}
   board.skip();
 }
 
@@ -226,19 +169,18 @@ async function start() {
   if (!dialog || s) return;
   if (window.requireMathlvlAuth?.('generic', 'teacher') !== true) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) { alert('Brauzeringiz ovozli suhbatni qo‘llamaydi. Chrome yoki Safari’ning yangi versiyasidan foydalaning.'); return; }
-  s = { state: 'connecting', history: [], preroll: [], segment: [], sources: [], jobs: [], turnId: 0, muted: false, startedAt: Date.now() };
+  s = { state: 'connecting', history: [], preroll: [], segment: [], sources: [], turnId: 0, heardId: 0, muted: false, startedAt: Date.now() };
   captionsEl.textContent = '';
   board.clear();
   dialog.showModal();
   setState('connecting');
   try {
-    const [stream, session] = await Promise.all([
+    const [stream] = await Promise.all([
       navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }),
       api('voice-session')
     ]);
     if (!s) { stream.getTracks().forEach(t => t.stop()); return; }
     s.stream = stream;
-    s.sttTicket = session.stt;
     s.ctx = new AudioContext();
     await s.ctx.audioWorklet.addModule('/assets/edith/mic-worklet.js');
     const src = s.ctx.createMediaStreamSource(stream);
@@ -246,7 +188,6 @@ async function start() {
     node.port.onmessage = e => onFrame(e.data);
     src.connect(node);
     s.node = node;
-    await ensureStt();
     s.timer = setInterval(() => {
       const sec = Math.floor((Date.now() - s.startedAt) / 1000);
       timerEl.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -267,8 +208,7 @@ function stop() {
   const cur = s; s = null;
   clearInterval(cur.timer);
   for (const src of cur.sources) { try { src.stop(); } catch {} }
-  for (const job of cur.jobs || []) { try { job.ws.close(); } catch {} }
-  try { cur.stt?.close(); } catch {}
+  try { cur.abort?.abort(); } catch {}
   cur.stream?.getTracks().forEach(t => t.stop());
   try { cur.node?.disconnect(); } catch {}
   cur.ctx?.close().catch(() => {});
