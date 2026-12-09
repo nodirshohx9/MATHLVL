@@ -3,8 +3,8 @@ import { validateChat, outputLimit } from '../lib/chat-limits.js';
 import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
-import { requestGeminiWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
+import { requestGeminiWithFallback, requestGeminiStreamWithFallback } from '../lib/gemini-request.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, parseSegmentLine, setWorkingModel, getWorkingModel, speakable, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -107,6 +107,80 @@ async function voiceHandler(req, res, action){
       const voice = await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' });
       return res.status(200).json({ ok: true, voice: voice.name || null });
     }
+    if(action === 'voice-reply'){
+      // One request per spoken turn: transcribe, then stream EDITH's answer sentence by sentence,
+      // synthesising each sentence as soon as Gemini finishes writing it.
+      if(!(await voiceAllowed())) return res.status(429).json({error:'Avval ovozli suhbatni boshlang.'});
+      const apiKey = process.env.GEMINI_API_KEY;
+      if(!apiKey) return res.status(500).json({error:'Server sozlanmagan.'});
+      const pcm = Buffer.from(typeof req.body?.audio === 'string' ? req.body.audio : '', 'base64');
+      if(!pcm.length || pcm.length > MAX_UTTERANCE_BYTES) return res.status(400).json({error:'Ovoz yozuvi juda uzun yoki bo‘sh.'});
+      const modelKey = 'mathlvl:voice:ttsmodel';
+      const [heard, voice, savedModel] = await Promise.all([
+        transcribePcm(voiceKey, new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length - (pcm.length % 2))),
+        resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' }),
+        redisCommand(['GET', modelKey]).catch(() => null)
+      ]);
+      if(typeof savedModel === 'string') setWorkingModel(savedModel);
+      res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
+      res.setHeader('X-Accel-Buffering','no');
+      res.status(200);
+      const send = obj => { try { res.write(JSON.stringify(obj) + '\n'); } catch {} };
+      if(!heard){ send({ type: 'empty' }); return res.end(); }
+      send({ type: 'heard', text: heard });
+      const input = validateTurnInput({ ...req.body, text: heard });
+      if(input.error){ send({ type: 'error', message: input.error }); return res.end(); }
+      let usage;
+      try { usage = await consumeAiUsage(session.email); } catch { usage = { ok: false, message: 'AI limiti vaqtincha olinmadi.' }; }
+      if(!usage.ok){ send({ type: 'error', message: usage.message }); return res.end(); }
+      const before = getWorkingModel();
+      const audioJobs = [];
+      let index = 0;
+      const emitSegment = seg => {
+        const i = index++;
+        send({ type: 'segment', i, say: seg.say, draw: seg.draw });
+        audioJobs.push(synthesize(voiceKey, speakable(seg.say), voice.id, { model: process.env.VOICELAB_MODEL || '' })
+          .then(wav => send({ type: 'audio', i, wav: wav.toString('base64') }))
+          .catch(err => { console.warn('VOICE_TTS_FAIL', err?.status || '', err?.code || '', err?.requestId || ''); send({ type: 'audio', i, error: true }); }));
+      };
+      try{
+        const g = await requestGeminiStreamWithFallback(apiKey, {
+          contents: turnContents(input),
+          systemInstruction: { parts: [{ text: VOICE_SYSTEM }] },
+          generationConfig: { maxOutputTokens: 2500, temperature: 0.5, thinkingConfig: { thinkingLevel: 'minimal' } }
+        }, { models: [process.env.GEMINI_VOICE_MODEL || 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', process.env.GEMINI_MODEL || 'gemini-3.8-flash'] });
+        if(!g?.ok || !g.body) throw new Error('gemini ' + (g?.status || ''));
+        const reader = g.body.getReader();
+        const decoder = new TextDecoder();
+        let sse = '', text = '';
+        const flushLines = final => {
+          let nl;
+          while((nl = text.indexOf('\n')) !== -1){ const line = text.slice(0, nl); text = text.slice(nl + 1); for(const seg of parseSegmentLine(line) || []) if(index < 6) emitSegment(seg); }
+          if(final && text.trim()){ for(const seg of parseSegmentLine(text) || []) if(index < 6) emitSegment(seg); text = ''; }
+        };
+        while(true){
+          const { value, done } = await reader.read();
+          if(done) break;
+          sse += decoder.decode(value, { stream: true });
+          let cut;
+          while((cut = sse.indexOf('\n')) !== -1){
+            const line = sse.slice(0, cut).trim(); sse = sse.slice(cut + 1);
+            if(!line.startsWith('data: ')) continue;
+            try{ const parsed = JSON.parse(line.slice(6)); text += (parsed.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); }catch{}
+          }
+          flushLines(false);
+        }
+        flushLines(true);
+      }catch(err){
+        console.error('VOICE_REPLY_GEMINI', err?.message || err);
+        if(!index) send({ type: 'error', message: 'EDITH hozir band. Bir oz kutib qayta ayting.' });
+      }
+      await Promise.all(audioJobs);
+      const after = getWorkingModel();
+      if(after !== null && after !== before) redisCommand(['SET', modelKey, after, 'EX', 604800]).catch(() => {});
+      send({ type: 'done' });
+      return res.end();
+    }
     if(action === 'voice-stt'){
       if(!(await voiceAllowed())) return res.status(429).json({error:'Avval ovozli suhbatni boshlang.'});
       const b64 = typeof req.body?.audio === 'string' ? req.body.audio : '';
@@ -120,7 +194,7 @@ async function voiceHandler(req, res, action){
       const say = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 600) : '';
       if(!say) return res.status(400).json({error:'Matn yo‘q.'});
       const voice = await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' });
-      const wav = await synthesize(voiceKey, say, voice.id, { model: process.env.VOICELAB_MODEL || '' });
+      const wav = await synthesize(voiceKey, speakable(say), voice.id, { model: process.env.VOICELAB_MODEL || '' });
       res.setHeader('Content-Type', 'audio/wav');
       res.setHeader('Content-Length', String(wav.length));
       res.status(200);
@@ -137,11 +211,11 @@ async function voiceHandler(req, res, action){
     const upstream = await requestGeminiWithFallback(apiKey, {
       contents: turnContents(input),
       systemInstruction: { parts: [{ text: VOICE_SYSTEM }] },
-      generationConfig: { maxOutputTokens: 3000, temperature: 0.5, responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } }
+      generationConfig: { maxOutputTokens: 3000, temperature: 0.5, thinkingConfig: { thinkingLevel: 'low' } }
     });
     if(!upstream?.response?.ok) return res.status(503).json({error:'EDITH hozir band. Bir oz kutib qayta ayting.'});
     const text = (upstream.data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-    const segments = sanitizeTurn(text);
+    const segments = text.split(/\r?\n/).flatMap(line => parseSegmentLine(line) || []).slice(0, 6);
     if(!segments.length) return res.status(502).json({error:'EDITH javobini tushunib bo‘lmadi. Qayta ayting.'});
     return res.status(200).json({ segments });
   }catch(error){
@@ -172,7 +246,7 @@ export default async function handler(req, res) {
     catch{return res.status(503).json({error:'Suhbat xotirasi hozir mavjud emas.'});}
   }
 
-  if(['voice-session','voice-turn','voice-stt','voice-tts','voice-diag'].includes(req.query?.action)){
+  if(['voice-session','voice-turn','voice-reply','voice-stt','voice-tts','voice-diag'].includes(req.query?.action)){
     return voiceHandler(req, res, req.query.action);
   }
 

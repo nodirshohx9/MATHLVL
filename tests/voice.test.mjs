@@ -118,3 +118,21 @@ test('speech synthesis falls back to another model when the default fails, then 
   assert.deepEqual(seen, ['lison-v2']);
   resetModelCache();
 });
+
+test('math is spelled out the way an Uzbek teacher says it, brand names follow the house rule', async () => {
+  const { speakable } = await import('../lib/voice.js');
+  assert.equal(speakable('x² − 5x + 6 = 0'), 'iks kvadrat minus 5 iks plyus 6 teng 0');
+  assert.equal(speakable('Demak x = 7 va y = 3.'), 'Demak iks teng 7 va igrek teng 3.');
+  assert.equal(speakable('150 000 · 1,2 = 180 000'), '150 000 karra 1,2 teng 180 000');
+  assert.equal(speakable('20% ga oshdi'), '20 foiz ga oshdi');
+  assert.equal(speakable('Xo‘sh, yaxshi.'), 'Xo‘sh, yaxshi.');
+  assert.equal(speakable('Men EDITH, Mathlvl ustoziman'), 'Men Ediz, Maz level ustoziman');
+});
+
+test('streamed lines become segments, junk lines are ignored', async () => {
+  const { parseSegmentLine } = await import('../lib/voice.js');
+  assert.deepEqual(parseSegmentLine('{"say":"Salom","draw":[]}'), [{ say: 'Salom', draw: [] }]);
+  assert.deepEqual(parseSegmentLine(',{"say":"x","draw":[{"t":"clear"}]},'), [{ say: 'x', draw: [{ t: 'clear' }] }]);
+  assert.equal(parseSegmentLine('```json'), null);
+  assert.equal(parseSegmentLine('{broken'), null);
+});
