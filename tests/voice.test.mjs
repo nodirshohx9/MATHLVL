@@ -136,3 +136,41 @@ test('streamed lines become segments, junk lines are ignored', async () => {
   assert.equal(parseSegmentLine('```json'), null);
   assert.equal(parseSegmentLine('{broken'), null);
 });
+
+test('the heard line is recognised separately from spoken segments', async () => {
+  const { parseVoiceLine } = await import('../lib/voice.js');
+  assert.deepEqual(parseVoiceLine('{"heard":"  Ediz, x kvadrat nima? "}'), { heard: 'Ediz, x kvadrat nima?' });
+  assert.deepEqual(parseVoiceLine('{"heard":""}'), { heard: '' });
+  assert.deepEqual(parseVoiceLine('{"say":"Salom","draw":[]}'), { segments: [{ say: 'Salom', draw: [] }] });
+  assert.equal(parseVoiceLine('nima'), null);
+});
+
+test('PCM is wrapped as a valid 16 kHz mono WAV for Gemini', async () => {
+  const { pcmToWav } = await import('../lib/voice.js');
+  const wav = pcmToWav(new Uint8Array(3200));
+  assert.equal(wav.length, 3244);
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wav.readUInt32LE(24), 16000);
+  assert.equal(wav.readUInt32LE(40), 3200);
+});
+
+test('realtime speech streams chunks, authenticates with a header, and falls back on a model error before audio', async () => {
+  const { streamSpeech, resetModelCache } = await import('../lib/voice.js');
+  resetModelCache();
+  const opened = [];
+  class TtsWS {
+    constructor(url, init) { opened.push({ url, key: init?.headers?.['xvl-api-key'] }); setTimeout(() => this.onmessage({ data: JSON.stringify({ event: 'ready' }) }), 1); }
+    send(d) {
+      const body = JSON.parse(d);
+      if (body.model_id === 'lison-v2' || !body.model_id) { setTimeout(() => this.onmessage({ data: JSON.stringify({ event: 'error', code: 'internal_error', message: 'no' }) }), 1); return; }
+      setTimeout(() => { this.onmessage({ data: new Uint8Array([1, 2, 3, 4]).buffer }); this.onmessage({ data: new Uint8Array([5, 6]).buffer }); this.onmessage({ data: JSON.stringify({ event: 'done' }) }); }, 1);
+    }
+    close() {}
+  }
+  const chunks = [];
+  await streamSpeech('vlk', 'Salom', 'voice_s', { WebSocketImpl: TtsWS, onChunk: c => chunks.push(c.length) });
+  assert.deepEqual(chunks, [4, 2]);
+  assert.equal(opened[0].url, 'wss://api.voicelab.uz/v1/tts/stream');
+  assert.equal(opened[0].key, 'vlk');
+  resetModelCache();
+});

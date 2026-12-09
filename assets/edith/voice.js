@@ -81,33 +81,48 @@ function toBase64(frames) {
   return btoa(bin);
 }
 
+function pcmChunk(ctx, b64) {
+  const bin = atob(b64), n = bin.length >> 1;
+  const buf = ctx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v & 0x8000) v -= 0x10000; ch[i] = v / 0x8000; }
+  return buf;
+}
+
 async function transcribe(frames) {
-  // One streaming request: the server transcribes, then sends EDITH's sentences and their audio as they are ready.
+  // One streaming request per turn: the server listens, then streams EDITH's sentences and their audio.
   const mine = ++s.turnId;
   s.heardId = mine;
+  const tSent = performance.now();
   setState('thinking', 'O‘ylayapman…');
   const abort = new AbortController();
   s.abort = abort;
-  const queue = []; // { say, draw, buf, ready }
-  let next = 0, at = 0, heard = '', said = [];
-  const play = () => {
+  const segs = []; // { say, draw, chunks: AudioBuffer[], ended, started, failed }
+  let cur = 0, heard = '', said = [], firstPlay = 0;
+  const pump = () => {
     if (!s || mine !== s.turnId) return;
     const ctx = s.ctx;
-    while (next < queue.length && queue[next]?.ready) {
-      const item = queue[next++];
-      caption('edith', item.say);
-      said.push(item.say);
-      if (s.state !== 'speaking') setState('speaking');
-      if (!item.buf) { board.draw(item.draw); continue; }
-      const src = ctx.createBufferSource();
-      src.buffer = item.buf; src.connect(ctx.destination);
-      at = Math.max(at, s.playEnd || 0, ctx.currentTime + 0.02);
-      src.start(at);
-      s.sources.push(src);
-      const delay = Math.max(0, (at - ctx.currentTime) * 1000);
-      setTimeout(() => { if (s && mine === s.turnId) board.draw(item.draw); }, delay);
-      at += item.buf.duration + 0.12;
-      s.playEnd = at;
+    while (cur < segs.length && segs[cur]) {
+      const seg = segs[cur];
+      if (!seg.captioned) { seg.captioned = true; caption('edith', seg.say); said.push(seg.say); }
+      while (seg.chunks.length) {
+        const buf = seg.chunks.shift();
+        const at = Math.max(s.playEnd || 0, ctx.currentTime + 0.03);
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.connect(ctx.destination); src.start(at);
+        s.sources.push(src);
+        if (!seg.started) {
+          seg.started = true;
+          if (!firstPlay) { firstPlay = performance.now(); console.info('EDITH: first audio after', Math.round(firstPlay - tSent), 'ms'); }
+          if (s.state !== 'speaking') setState('speaking');
+          const draw = seg.draw;
+          setTimeout(() => { if (s && mine === s.turnId) board.draw(draw); }, Math.max(0, (at - ctx.currentTime) * 1000));
+        }
+        s.playEnd = at + buf.duration;
+      }
+      if (seg.failed && !seg.started) { seg.started = true; board.draw(seg.draw); }
+      if (!seg.ended) return;
+      if (seg.started) s.playEnd = (s.playEnd || 0) + 0.1;
+      cur++;
     }
   };
   try {
@@ -130,24 +145,21 @@ async function transcribe(frames) {
         let ev; try { ev = JSON.parse(line); } catch { continue; }
         if (ev.type === 'empty') { setState('listening', 'Eshitmadim, qayta ayting'); return; }
         if (ev.type === 'heard') { heard = ev.text; caption('user', ev.text); }
-        else if (ev.type === 'segment') queue[ev.i] = { say: ev.say, draw: ev.draw, buf: null, ready: false };
-        else if (ev.type === 'audio' && queue[ev.i]) {
-          const item = queue[ev.i];
-          if (!ev.error && ev.wav) {
-            try {
-              const bin = atob(ev.wav), bytes = new Uint8Array(bin.length);
-              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-              item.buf = await s.ctx.decodeAudioData(bytes.buffer);
-            } catch { item.buf = null; }
-          }
-          item.ready = true;
-          play();
-        } else if (ev.type === 'error') { statusEl.textContent = ev.message; }
+        else if (ev.type === 'segment') segs[ev.i] = { say: ev.say, draw: ev.draw, chunks: [], ended: false, started: false, failed: false };
+        else if (ev.type === 'pcm' && segs[ev.i]) { segs[ev.i].chunks.push(pcmChunk(s.ctx, ev.data)); pump(); }
+        else if (ev.type === 'audio' && segs[ev.i]) {
+          const seg = segs[ev.i];
+          if (ev.wav) { try { const bin = atob(ev.wav), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); seg.chunks.push(await s.ctx.decodeAudioData(bytes.buffer)); } catch { seg.failed = true; } }
+          if (ev.error) seg.failed = true;
+          seg.ended = true;
+          pump();
+        } else if (ev.type === 'timing') { s.lastTiming = ev; console.info('EDITH timing (ms):', ev); }
+        else if (ev.type === 'error') { statusEl.textContent = ev.message; }
       }
     }
     if (!s || mine !== s.turnId) return;
-    for (const item of queue) if (item && !item.ready) item.ready = true;
-    play();
+    for (const seg of segs) if (seg && !seg.ended) { seg.ended = true; if (!seg.started) seg.failed = true; }
+    pump();
     if (heard) s.history.push({ role: 'user', text: heard }, { role: 'edith', text: said.join(' ') });
     const waitMs = Math.max(0, ((s.playEnd || 0) - s.ctx.currentTime) * 1000);
     setTimeout(() => { if (s && mine === s.turnId && (s.state === 'speaking' || s.state === 'thinking')) { s.sources = []; setState(s.muted ? 'muted' : 'listening'); } }, waitMs + 100);

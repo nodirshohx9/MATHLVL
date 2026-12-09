@@ -4,7 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback, requestGeminiStreamWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, parseSegmentLine, setWorkingModel, getWorkingModel, speakable, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, parseSegmentLine, parseVoiceLine, setWorkingModel, getWorkingModel, speakable, streamSpeech, pcmToWav, audioTurnContents, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -78,6 +78,7 @@ async function voiceHandler(req, res, action){
     const voiceAllowed = async () => { const used = Number(await redisCommand(['GET', dayCounter])) || 0; return !REDIS_URL || (used >= 1 && used <= VOICE_SESSIONS_PER_DAY); };
     if(action === 'voice-diag'){
       const out = { node: process.version, websocket: typeof globalThis.WebSocket === 'function' };
+      try { const lt = await redisCommand(['GET', `mathlvl:voice:timing:${userId}`]); out.lastTurnMs = lt ? JSON.parse(lt) : null; } catch {}
       try{ const v = await resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' }); out.voice = { found: true, name: v.name }; }
       catch(e){ out.voice = { found: false, message: String(e.message || '').slice(0,200) }; }
       try{ const silence = new Uint8Array(16000); out.stt = { ok: true, text: await transcribePcm(voiceKey, silence) }; }
@@ -108,16 +109,22 @@ async function voiceHandler(req, res, action){
       return res.status(200).json({ ok: true, voice: voice.name || null });
     }
     if(action === 'voice-reply'){
-      // One request per spoken turn: transcribe, then stream EDITH's answer sentence by sentence,
-      // synthesising each sentence as soon as Gemini finishes writing it.
+      // One request per spoken turn. Gemini listens to the audio itself (it knows the context, names and
+      // math words), writes what it heard, then EDITH's sentences one per line. Each sentence is spoken
+      // through VoiceLab realtime TTS and streamed to the browser chunk by chunk.
+      const t0 = Date.now();
+      const timing = {};
       if(!(await voiceAllowed())) return res.status(429).json({error:'Avval ovozli suhbatni boshlang.'});
       const apiKey = process.env.GEMINI_API_KEY;
       if(!apiKey) return res.status(500).json({error:'Server sozlanmagan.'});
       const pcm = Buffer.from(typeof req.body?.audio === 'string' ? req.body.audio : '', 'base64');
       if(!pcm.length || pcm.length > MAX_UTTERANCE_BYTES) return res.status(400).json({error:'Ovoz yozuvi juda uzun yoki bo‘sh.'});
+      const ctx = validateTurnInput({ ...req.body, text: '.' });
+      let usage;
+      try { usage = await consumeAiUsage(session.email); } catch { usage = { ok: false, message: 'AI limiti vaqtincha olinmadi.' }; }
+      if(!usage.ok) return res.status(usage.status || 429).json({error: usage.message});
       const modelKey = 'mathlvl:voice:ttsmodel';
-      const [heard, voice, savedModel] = await Promise.all([
-        transcribePcm(voiceKey, new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length - (pcm.length % 2))),
+      const [voice, savedModel] = await Promise.all([
         resolveVoice(voiceKey, { preferredId: process.env.VOICELAB_VOICE_ID || '' }),
         redisCommand(['GET', modelKey]).catch(() => null)
       ]);
@@ -126,37 +133,59 @@ async function voiceHandler(req, res, action){
       res.setHeader('X-Accel-Buffering','no');
       res.status(200);
       const send = obj => { try { res.write(JSON.stringify(obj) + '\n'); } catch {} };
-      if(!heard){ send({ type: 'empty' }); return res.end(); }
-      send({ type: 'heard', text: heard });
-      const input = validateTurnInput({ ...req.body, text: heard });
-      if(input.error){ send({ type: 'error', message: input.error }); return res.end(); }
-      let usage;
-      try { usage = await consumeAiUsage(session.email); } catch { usage = { ok: false, message: 'AI limiti vaqtincha olinmadi.' }; }
-      if(!usage.ok){ send({ type: 'error', message: usage.message }); return res.end(); }
       const before = getWorkingModel();
-      const audioJobs = [];
-      let index = 0;
-      const emitSegment = seg => {
-        const i = index++;
-        send({ type: 'segment', i, say: seg.say, draw: seg.draw });
-        audioJobs.push(synthesize(voiceKey, speakable(seg.say), voice.id, { model: process.env.VOICELAB_MODEL || '' })
-          .then(wav => send({ type: 'audio', i, wav: wav.toString('base64') }))
-          .catch(err => { console.warn('VOICE_TTS_FAIL', err?.status || '', err?.code || '', err?.requestId || ''); send({ type: 'audio', i, error: true }); }));
+      let index = 0, heard = null, stopped = false;
+      let ttsChain = Promise.resolve();
+      const speakSegment = (i, say) => {
+        // Sequential per turn (VoiceLab limits concurrent sockets), but generation runs ahead of playback.
+        ttsChain = ttsChain.then(async () => {
+          let first = true;
+          try {
+            await streamSpeech(voiceKey, speakable(say), voice.id, { model: process.env.VOICELAB_MODEL || '', onChunk: chunk => {
+              if(first){ first = false; if(timing.firstAudio == null) timing.firstAudio = Date.now() - t0; }
+              send({ type: 'pcm', i, data: chunk.toString('base64') });
+            } });
+            send({ type: 'audio', i, end: true });
+          } catch(err) {
+            console.warn('VOICE_TTS_STREAM_FAIL', err?.code || '', err?.message || '');
+            if(!first){ send({ type: 'audio', i, end: true }); return; }
+            try { const wav = await synthesize(voiceKey, speakable(say), voice.id, { model: process.env.VOICELAB_MODEL || '' }); if(timing.firstAudio == null) timing.firstAudio = Date.now() - t0; send({ type: 'audio', i, wav: wav.toString('base64') }); }
+            catch(e2) { console.warn('VOICE_TTS_FAIL', e2?.status || '', e2?.code || '', e2?.requestId || ''); send({ type: 'audio', i, error: true }); }
+          }
+        });
       };
-      try{
+      const onLine = parsed => {
+        if(!parsed || stopped) return;
+        if('heard' in parsed){
+          if(heard !== null) return;
+          heard = parsed.heard;
+          timing.heard = Date.now() - t0;
+          if(!heard){ stopped = true; send({ type: 'empty' }); return; }
+          send({ type: 'heard', text: heard });
+          return;
+        }
+        for(const seg of parsed.segments){
+          if(index >= 6) return;
+          const i = index++;
+          if(timing.firstSentence == null) timing.firstSentence = Date.now() - t0;
+          send({ type: 'segment', i, say: seg.say, draw: seg.draw });
+          speakSegment(i, seg.say);
+        }
+      };
+      const runGemini = async contents => {
         const g = await requestGeminiStreamWithFallback(apiKey, {
-          contents: turnContents(input),
+          contents,
           systemInstruction: { parts: [{ text: VOICE_SYSTEM }] },
-          generationConfig: { maxOutputTokens: 2500, temperature: 0.5, thinkingConfig: { thinkingLevel: 'minimal' } }
+          generationConfig: { maxOutputTokens: 2500, temperature: 0.4, thinkingConfig: { thinkingLevel: 'minimal' } }
         }, { models: [process.env.GEMINI_VOICE_MODEL || 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', process.env.GEMINI_MODEL || 'gemini-3.8-flash'] });
         if(!g?.ok || !g.body) throw new Error('gemini ' + (g?.status || ''));
         const reader = g.body.getReader();
         const decoder = new TextDecoder();
         let sse = '', text = '';
-        const flushLines = final => {
+        const flush = final => {
           let nl;
-          while((nl = text.indexOf('\n')) !== -1){ const line = text.slice(0, nl); text = text.slice(nl + 1); for(const seg of parseSegmentLine(line) || []) if(index < 6) emitSegment(seg); }
-          if(final && text.trim()){ for(const seg of parseSegmentLine(text) || []) if(index < 6) emitSegment(seg); text = ''; }
+          while((nl = text.indexOf('\n')) !== -1){ const line = text.slice(0, nl); text = text.slice(nl + 1); onLine(parseVoiceLine(line)); }
+          if(final && text.trim()){ onLine(parseVoiceLine(text)); text = ''; }
         };
         while(true){
           const { value, done } = await reader.read();
@@ -168,14 +197,28 @@ async function voiceHandler(req, res, action){
             if(!line.startsWith('data: ')) continue;
             try{ const parsed = JSON.parse(line.slice(6)); text += (parsed.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); }catch{}
           }
-          flushLines(false);
+          flush(false);
         }
-        flushLines(true);
+        flush(true);
+      };
+      try{
+        await runGemini(audioTurnContents({ wavBase64: pcmToWav(pcm.subarray(0, pcm.length - (pcm.length % 2))).toString('base64'), history: ctx.history, board: ctx.board, cursorY: ctx.cursorY }));
       }catch(err){
-        console.error('VOICE_REPLY_GEMINI', err?.message || err);
-        if(!index) send({ type: 'error', message: 'EDITH hozir band. Bir oz kutib qayta ayting.' });
+        console.error('VOICE_REPLY_AUDIO_GEMINI', err?.message || err);
+        if(!index && !stopped){
+          // Fallback: VoiceLab speech recognition, then answer the text.
+          try{
+            const text = await transcribePcm(voiceKey, new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length - (pcm.length % 2)));
+            if(!text){ send({ type: 'empty' }); stopped = true; }
+            else { heard = text; timing.heard = Date.now() - t0; send({ type: 'heard', text }); await runGemini(turnContents({ ...ctx, text })); }
+          }catch(e2){ console.error('VOICE_REPLY_FALLBACK', e2?.message || e2); send({ type: 'error', message: 'EDITH hozir band. Bir oz kutib qayta ayting.' }); }
+        }
       }
-      await Promise.all(audioJobs);
+      if(heard === null && !index && !stopped) send({ type: 'empty' });
+      await ttsChain;
+      timing.total = Date.now() - t0;
+      send({ type: 'timing', ...timing });
+      redisCommand(['SET', `mathlvl:voice:timing:${userId}`, JSON.stringify({ ...timing, at: new Date().toISOString() }), 'EX', 86400]).catch(() => {});
       const after = getWorkingModel();
       if(after !== null && after !== before) redisCommand(['SET', modelKey, after, 'EX', 604800]).catch(() => {});
       send({ type: 'done' });
