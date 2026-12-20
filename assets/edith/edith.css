@@ -77,3 +77,13 @@
 @media(max-width:560px){#ai-welcome .edith-cards{grid-template-columns:1fr!important}.edith-orb-btn{width:170px;height:170px}.edith-orb{width:118px;height:118px}}
 @media(prefers-reduced-motion:reduce){.edith-ring,.edith-halo,.edith-wave span{animation:none!important}}
 html[data-theme=light] .edith-card small{color:#225cbc}html[data-theme=light] .edith-card-amber small{color:#8a5a12}
+
+/* Ovozli suhbat vaqtincha yopiq: "Tez orada" holati */
+.edith-orb-btn.is-static{cursor:default}
+.edith-orb-btn.is-static:hover .edith-orb{transform:none}
+.edith-voice-cta.is-soon{cursor:not-allowed;background:rgba(105,145,255,.08);border:1px solid rgba(105,145,255,.28);color:#C9D4F0;box-shadow:none;filter:none}
+.edith-voice-cta.is-soon svg{stroke:#93A1C3}
+.edith-voice-cta.is-soon:hover{filter:none}
+.edith-soon-badge{margin-left:4px;padding:3px 9px;border-radius:999px;background:linear-gradient(110deg,#ffb34d,#ff8a3d);color:#1a1004;font:700 11px/1.4 var(--font-body,Inter,sans-serif);letter-spacing:.02em}
+html[data-theme="light"] .edith-voice-cta.is-soon{background:#eef2fb;border-color:#c9d3ea;color:#33405f}
+html[data-theme="light"] .edith-voice-cta.is-soon svg{stroke:#5a6788}

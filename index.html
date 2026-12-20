@@ -548,16 +548,17 @@ d.classList.add('ml-landing-on')}catch(e){}})();
           <div class="chat-window" id="chat-window">
             <div class="ai-welcome edith-welcome" id="ai-welcome">
               <h3 id="edith-greeting">Bugun nimani tushunamiz?</h3>
-              <p>Gapiring, xuddi ustoz bilan gaplashgandek. EDITH ovoz bilan javob beradi va yechimni doskada chizib tushuntiradi.</p>
-              <button type="button" class="edith-orb-btn" data-edith-voice-start aria-label="EDITH bilan ovozli suhbatni boshlash">
-                <span class="edith-ring" aria-hidden="true"></span><span class="edith-ring edith-ring-2" aria-hidden="true"></span>
-                <span class="edith-orb" aria-hidden="true"><svg viewBox="0 0 34 18"><rect x="2" y="3" width="12" height="9" rx="4"/><rect x="20" y="3" width="12" height="9" rx="4"/><path d="M14 6h6"/></svg></span>
+              <p>Savolingizni yozing yoki masala rasmini yuboring. EDITH qadamma-qadam, misollar bilan tushuntiradi.</p>
+              <div class="edith-orb-btn is-static" aria-hidden="true">
+                <span class="edith-ring"></span><span class="edith-ring edith-ring-2"></span>
+                <span class="edith-orb"><svg viewBox="0 0 34 18"><rect x="2" y="3" width="12" height="9" rx="4"/><rect x="20" y="3" width="12" height="9" rx="4"/><path d="M14 6h6"/></svg></span>
+              </div>
+              <button type="button" class="edith-voice-cta is-soon" disabled aria-disabled="true" aria-describedby="edith-voice-note">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>
+                <span>Ovozli suhbat</span>
+                <span class="edith-soon-badge">Tez orada</span>
               </button>
-              <button type="button" class="edith-voice-cta" data-edith-voice-start>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
-                <span>Gaplashishni boshlash</span>
-              </button>
-              <small class="edith-voice-note">O‘zbek tilida · istalgan payt gapini bo‘lib, savol bera olasiz</small>
+              <small class="edith-voice-note" id="edith-voice-note">Ovozli suhbat ustida ishlayapmiz. Hozircha pastda yozib so‘rang.</small>
               <div class="edith-or"><span>yoki pastda yozing</span></div>
               <div class="quick-prompts edith-cards" id="quick-prompts">
                 <button class="chip-btn edith-card" id="edith-card-topic" data-prompt="Menga matematika mavzusini sodda va misollar bilan tushuntir. Avval qaysi mavzuni o‘rganmoqchi ekanimni so‘ra.">

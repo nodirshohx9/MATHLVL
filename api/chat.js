@@ -70,6 +70,8 @@ async function voiceHandler(req, res, action){
   if(req.headers.origin && req.headers.origin !== `https://${req.headers.host}`) return res.status(403).json({error:'Forbidden'});
   const session = verifySession(req);
   if(!session) return res.status(401).json({error:'Ovozli suhbat uchun hisobingizga kiring.'});
+  // Ovozli suhbat vaqtincha yopiq ("Tez orada"). Qayta ochish uchun Vercel'da EDITH_VOICE_ENABLED=1 qo'ying.
+  if(action !== 'voice-diag' && process.env.EDITH_VOICE_ENABLED !== '1') return res.status(503).json({error:'voice_soon', message:'Ovozli suhbat tez orada ochiladi. Hozircha yozib so‘rang.'});
   const voiceKey = process.env.VOICELAB_API_KEY;
   if(!voiceKey) return res.status(503).json({error:'not_configured', message:'Ovozli suhbat hali sozlanmagan.'});
   try{
