@@ -4,7 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback, requestGeminiStreamWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, parseSegmentLine, parseVoiceLine, takeJsonObjects, setWorkingModel, getWorkingModel, speakable, streamSpeech, pcmToWav, audioTurnContents, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, parseSegmentLine, parseVoiceLine, takeJsonObjects, setWorkingModel, getWorkingModel, speakable, streamSpeech, isOutOfCredit, pcmToWav, audioTurnContents, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -99,6 +99,8 @@ async function voiceHandler(req, res, action){
           catch(e){ out.tts.push({ voice: v.name, model: model || 'default', ...fail(e) }); }
         }
       }catch(e){ out.tts = [fail(e)]; }
+      // Credit topped up: let speech come back at once instead of after the ten-minute pause.
+      if(Array.isArray(out.tts) && out.tts.some(t => t.ok)) await redisCommand(['DEL', 'mathlvl:voice:nocredit']).catch(() => {});
       return res.status(200).json(out);
     }
     if(action === 'voice-session'){
@@ -140,10 +142,26 @@ async function voiceHandler(req, res, action){
       const before = getWorkingModel();
       let index = 0, heard = null, stopped = false;
       let ttsChain = Promise.resolve();
+      // When VoiceLab is out of credit, every sentence would fail after several slow attempts. Remember it
+      // for ten minutes, skip speech entirely and show the reply as text at once.
+      const noCreditKey = 'mathlvl:voice:nocredit';
+      let noCredit = Boolean(await redisCommand(['GET', noCreditKey]).catch(() => null));
+      let creditNoted = false;
+      const noteNoCredit = () => {
+        if(creditNoted) return;
+        creditNoted = true;
+        send({ type: 'error', message: 'EDITH ovozi vaqtincha o‘chiq, javob yozuvda ko‘rsatildi' });
+      };
+      const markNoCredit = err => {
+        if(!isOutOfCredit(err)) return false;
+        if(!noCredit){ noCredit = true; console.error('VOICELAB_NO_CREDIT', err?.requestId || ''); redisCommand(['SET', noCreditKey, '1', 'EX', 600]).catch(() => {}); }
+        return true;
+      };
       const speakSegment = (i, say) => {
         // Sequential per turn (VoiceLab limits concurrent sockets), but generation runs ahead of playback.
         ttsChain = ttsChain.then(async () => {
           if(clientGone) return;
+          if(noCredit){ noteNoCredit(); send({ type: 'audio', i, error: true }); return; }
           let first = true;
           try {
             await streamSpeech(voiceKey, speakable(say), voice.id, { model: process.env.VOICELAB_MODEL || '', onChunk: chunk => {
@@ -154,8 +172,9 @@ async function voiceHandler(req, res, action){
           } catch(err) {
             console.warn('VOICE_TTS_STREAM_FAIL', err?.code || '', err?.message || '');
             if(!first){ send({ type: 'audio', i, end: true }); return; }
+            if(markNoCredit(err)){ noteNoCredit(); send({ type: 'audio', i, error: true }); return; }
             try { const wav = await synthesize(voiceKey, speakable(say), voice.id, { model: process.env.VOICELAB_MODEL || '' }); if(timing.firstAudio == null) timing.firstAudio = Date.now() - t0; send({ type: 'audio', i, wav: wav.toString('base64') }); }
-            catch(e2) { console.warn('VOICE_TTS_FAIL', e2?.status || '', e2?.code || '', e2?.requestId || ''); send({ type: 'audio', i, error: true }); }
+            catch(e2) { if(markNoCredit(e2)) noteNoCredit(); console.warn('VOICE_TTS_FAIL', e2?.status || '', e2?.code || '', e2?.requestId || ''); send({ type: 'audio', i, error: true }); }
           }
         });
       };

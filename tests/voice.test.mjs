@@ -193,3 +193,15 @@ test('streamed model text is split into objects whatever the layout', async () =
   assert.equal(r.rest, '{"say":"yarim');
   assert.equal(takeJsonObjects(r.rest + '","draw":[]}').objects.length, 1);
 });
+
+test('an empty VoiceLab account stops the model retries at once', async () => {
+  const { isOutOfCredit, synthesize, resetModelCache } = await import('../lib/voice.js');
+  assert.equal(isOutOfCredit({ status: 402 }), true);
+  assert.equal(isOutOfCredit({ code: 'insufficient_credits' }), true);
+  assert.equal(isOutOfCredit({ status: 500 }), false);
+  resetModelCache();
+  let calls = 0;
+  const fetcher = async () => { calls++; return { status: 402, json: async () => ({ code: 'insufficient_credits', message: 'no credits' }), headers: { get: () => null } }; };
+  await assert.rejects(synthesize('k', 'Salom', 'v', { fetcher }), e => e.status === 402);
+  assert.equal(calls, 1);
+});
