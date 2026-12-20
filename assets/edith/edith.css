@@ -87,3 +87,7 @@ html[data-theme=light] .edith-card small{color:#225cbc}html[data-theme=light] .e
 .edith-soon-badge{margin-left:4px;padding:3px 9px;border-radius:999px;background:linear-gradient(110deg,#ffb34d,#ff8a3d);color:#1a1004;font:700 11px/1.4 var(--font-body,Inter,sans-serif);letter-spacing:.02em}
 html[data-theme="light"] .edith-voice-cta.is-soon{background:#eef2fb;border-color:#c9d3ea;color:#33405f}
 html[data-theme="light"] .edith-voice-cta.is-soon svg{stroke:#5a6788}
+/* Salomlashuv bloki past oynada tepadan kesilmasin: siqilmaydi, oyna aylantiriladi */
+#chat-window>#ai-welcome.edith-welcome{flex-shrink:0;justify-content:flex-start}
+#ai-welcome .edith-orb-btn.is-static{width:132px;height:132px;margin-top:16px}
+#ai-welcome .edith-orb-btn.is-static .edith-orb{width:92px;height:92px}
