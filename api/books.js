@@ -389,6 +389,59 @@ async function canOpenBook(book, auth) {
   return { ok: false, status: 403, error: 'access_denied' };
 }
 
+// Admin only: how many people have used the site.
+async function userStats(res) {
+  // How many people have used the site, counted from what the database already holds.
+  // Keys hold only hashes, so no email ever leaves this report.
+  const scan = async pattern => {
+    const keys = [];
+    let cursor = '0';
+    do {
+      const [next, batch] = await redisCommand(['SCAN', cursor, 'MATCH', pattern, 'COUNT', 1000]);
+      cursor = String(next);
+      keys.push(...(batch || []));
+    } while (cursor !== '0' && keys.length < 200000);
+    return keys;
+  };
+  const tail = keys => keys.map(k => k.slice(k.lastIndexOf(':') + 1));
+  const [accounts, learning, mocks, reading, aiDays, seen, firstFlat, providerFlat] = await Promise.all([
+    scan('mathlvl:user:*'), scan('mathlvl:learning:*'), scan('mathlvl:mock-history:*'),
+    scan('mathlvl:book-progress:*'), scan('mathlvl:ai:day:*'),
+    redisCommand(['SCARD', 'mathlvl:users:seen']),
+    redisCommand(['HGETALL', 'mathlvl:users:first']), redisCommand(['HGETALL', 'mathlvl:users:provider'])
+  ]);
+  let verified = 0;
+  for (let i = 0; i < accounts.length; i += 50) {
+    const flags = await Promise.all(accounts.slice(i, i + 50).map(k => redisCommand(['HGET', k, 'verified']).catch(() => null)));
+    verified += flags.filter(v => v === '1').length;
+  }
+  const studied = new Set([...tail(learning), ...tail(mocks), ...tail(reading)]);
+  const aiIds = new Set(aiDays.map(k => k.split(':')[3]));
+  const today = new Date().toISOString().slice(0, 10);
+  const activeOn = async d => Number(await redisCommand(['SCARD', `mathlvl:users:active:${d}`])) || 0;
+  const lastDays = [];
+  for (let i = 0; i < 7; i++) lastDays.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+  const daily = await Promise.all(lastDays.map(async d => ({ day: d, active: await activeOn(d) })));
+  const providers = {};
+  for (let i = 1; i < (providerFlat || []).length; i += 2) providers[providerFlat[i]] = (providers[providerFlat[i]] || 0) + 1;
+  const firstDays = [];
+  for (let i = 1; i < (firstFlat || []).length; i += 2) firstDays.push(firstFlat[i]);
+  return res.status(200).json({
+    emailAccounts: accounts.length,
+    emailVerified: verified,
+    studiedAnything: studied.size,
+    tookMocks: mocks.length,
+    learningPath: learning.length,
+    readBooks: reading.length,
+    aiUsersLast2Days: aiIds.size, // daily AI counters expire after two days
+    aiUsersToday: aiDays.filter(k => k.endsWith(`:${today}`)).length,
+    signedInSinceTracking: Number(seen) || 0,
+    newToday: firstDays.filter(d => d === today).length,
+    providers,
+    last7Days: daily
+  });
+}
+
 export default async function handler(req, res) {
   if (!REDIS_URL || !REDIS_TOKEN) {
     return res.status(500).json({ error: 'Server sozlanmagan: UPSTASH kalitlar topilmadi' });
@@ -398,6 +451,12 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const auth = getAuth(req);
       const action = req.query.action;
+
+      if (action === 'user-stats') {
+        if (!auth.isAdmin) return res.status(401).json({ error: 'Admin ruxsati kerak' });
+        res.setHeader('Cache-Control', 'private, no-store');
+        return userStats(res);
+      }
 
       if (action === 'pdf') {
         const id = String(req.query.id || '');
@@ -542,58 +601,6 @@ export default async function handler(req, res) {
 
     if (!verifyAdmin(req)) {
       return res.status(401).json({ error: 'Admin ruxsati kerak' });
-    }
-
-    if (req.method === 'GET' && action === 'user-stats') {
-      // How many people have used the site, counted from what the database already holds.
-      // Keys hold only hashes, so no email ever leaves this report.
-      const scan = async pattern => {
-        const keys = [];
-        let cursor = '0';
-        do {
-          const [next, batch] = await redisCommand(['SCAN', cursor, 'MATCH', pattern, 'COUNT', 1000]);
-          cursor = String(next);
-          keys.push(...(batch || []));
-        } while (cursor !== '0' && keys.length < 200000);
-        return keys;
-      };
-      const tail = keys => keys.map(k => k.slice(k.lastIndexOf(':') + 1));
-      const [accounts, learning, mocks, reading, aiDays, seen, firstFlat, providerFlat] = await Promise.all([
-        scan('mathlvl:user:*'), scan('mathlvl:learning:*'), scan('mathlvl:mock-history:*'),
-        scan('mathlvl:book-progress:*'), scan('mathlvl:ai:day:*'),
-        redisCommand(['SCARD', 'mathlvl:users:seen']),
-        redisCommand(['HGETALL', 'mathlvl:users:first']), redisCommand(['HGETALL', 'mathlvl:users:provider'])
-      ]);
-      let verified = 0;
-      for (let i = 0; i < accounts.length; i += 50) {
-        const flags = await Promise.all(accounts.slice(i, i + 50).map(k => redisCommand(['HGET', k, 'verified']).catch(() => null)));
-        verified += flags.filter(v => v === '1').length;
-      }
-      const studied = new Set([...tail(learning), ...tail(mocks), ...tail(reading)]);
-      const aiIds = new Set(aiDays.map(k => k.split(':')[3]));
-      const today = new Date().toISOString().slice(0, 10);
-      const activeOn = async d => Number(await redisCommand(['SCARD', `mathlvl:users:active:${d}`])) || 0;
-      const lastDays = [];
-      for (let i = 0; i < 7; i++) lastDays.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
-      const daily = await Promise.all(lastDays.map(async d => ({ day: d, active: await activeOn(d) })));
-      const providers = {};
-      for (let i = 1; i < (providerFlat || []).length; i += 2) providers[providerFlat[i]] = (providers[providerFlat[i]] || 0) + 1;
-      const firstDays = [];
-      for (let i = 1; i < (firstFlat || []).length; i += 2) firstDays.push(firstFlat[i]);
-      return res.status(200).json({
-        emailAccounts: accounts.length,
-        emailVerified: verified,
-        studiedAnything: studied.size,
-        tookMocks: mocks.length,
-        learningPath: learning.length,
-        readBooks: reading.length,
-        aiUsersLast2Days: aiIds.size, // daily AI counters expire after two days
-        aiUsersToday: aiDays.filter(k => k.endsWith(`:${today}`)).length,
-        signedInSinceTracking: Number(seen) || 0,
-        newToday: firstDays.filter(d => d === today).length,
-        providers,
-        last7Days: daily
-      });
     }
 
     if (req.method === 'GET' && action === 'admin-summary') {
