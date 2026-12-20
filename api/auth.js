@@ -124,6 +124,24 @@ async function takeCode(email, purpose, code) {
   return 'ok';
 }
 
+/* Count signed-in people for the admin report: only a one-way hash of the email is stored (the same
+   hash the progress keys use), the first day seen, and per-day sets that expire after 40 days. */
+const seenId = email => crypto.createHash('sha256').update(String(email).toLowerCase()).digest('hex').slice(0, 32);
+async function recordSeen(email, provider) {
+  if (!email || !REDIS_URL || !REDIS_TOKEN) return;
+  const id = seenId(email);
+  const day = new Date().toISOString().slice(0, 10);
+  const dayKey = `mathlvl:users:active:${day}`;
+  try {
+    await Promise.all([
+      redis(['SADD', 'mathlvl:users:seen', id]),
+      redis(['HSETNX', 'mathlvl:users:first', id, day]),
+      redis(['HSETNX', 'mathlvl:users:provider', id, ['google', 'telegram', 'email'].includes(provider) ? provider : 'other']),
+      redis(['SADD', dayKey, id]).then(() => redis(['EXPIRE', dayKey, 40 * 86400]))
+    ]);
+  } catch (err) { console.warn('USER_SEEN', err?.message || err); }
+}
+
 function startSession(res, user, extra = {}) {
   const session = { email: user.email, name: user.name || user.email, picture: '', provider: 'email', ...extra, exp: Date.now() + SESSION_DAYS * 86400000 };
   res.setHeader('Set-Cookie', `nova_session=${signSession(session, process.env.SESSION_SECRET)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`);
@@ -267,6 +285,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ loggedIn: false, providers: { google: true, email: !!MAIL_KEY, telegram: TG_BOT_ID ? { botId: TG_BOT_ID } : null } });
     }
 
+    await recordSeen(session.email, session.provider || 'google');
     return res.status(200).json({
       loggedIn: true,
       email: session.email,
