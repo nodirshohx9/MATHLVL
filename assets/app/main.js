@@ -93,21 +93,24 @@ async function refreshAiUsage(){
       const remaining = document.getElementById('profile-ai-usage-remaining');
       const count = document.getElementById('profile-ai-usage-count');
       const reset = document.getElementById('profile-ai-usage-reset');
-      const plan = panel.querySelector('.teacher-ai-usage-kicker');
+      const limitEl = document.getElementById('profile-ai-usage-limit');
+      const planCopy = document.getElementById('plan-ai-usage-copy');
       const track = document.getElementById('profile-ai-usage-track');
       const fill = document.getElementById('profile-ai-usage-fill');
       const access = document.getElementById('profile-ai-usage-access');
-      const upgrade = document.getElementById('profile-ai-upgrade');
       if(remaining) remaining.textContent = String(data.dailyRemaining);
+      if(limitEl) limitEl.textContent = `/ ${data.dailyLimit} so‘rov qoldi`;
       if(count) count.textContent = `Bugun ${data.dailyUsed} / ${data.dailyLimit} ta umumiy AI so‘rovi ishlatildi`;
-      if(plan) plan.textContent = data.isPlus ? 'MATHLVL PLUS · 250 TA / KUN' : 'MATHLVL FREE · 100 TA / KUN';
+      setProfileStat('profile-stat-used', data.dailyUsed);
+      if(planCopy) planCopy.textContent = data.isPlus
+        ? `Plus faol: kuniga ${data.dailyLimit} ta so‘rov. Bugun ${data.dailyRemaining} tasi qoldi.`
+        : `Bugun ${data.dailyRemaining} ta so‘rovingiz qoldi. Plus’da kunlik limit 250 taga oshadi va har bir mock testdan keyin shaxsiy tahlil olasiz.`;
       if(access) access.textContent = data.isPlus
         ? 'Misol yechish, EDITH, kitob ichidagi yordam va mock tahlili shu umumiy limitdan sarflanadi.'
         : 'Misol yechish va EDITH shu limitdan sarflanadi. Kitob ichidagi AI yordam va mock tahlili Plus tarifida ochiladi.';
-      if(upgrade) upgrade.hidden = !!data.isPlus;
-      if(reset){ const time = new Date(data.resetsAt).toLocaleTimeString('uz-UZ',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'}); reset.textContent = `Yangilanish: ${time} (Toshkent)`; }
-      if(track){ track.setAttribute('aria-valuemax',String(data.dailyLimit)); track.setAttribute('aria-valuenow',String(data.dailyUsed)); }
-      if(fill) fill.style.width = `${Math.min(100,Math.max(0,(data.dailyUsed/data.dailyLimit)*100))}%`;
+      if(reset){ const time = new Date(data.resetsAt).toLocaleTimeString('uz-UZ',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'}); reset.textContent = time && time !== 'Invalid Date' ? `Har kuni ${time} da yangilanadi` : 'Har kuni 05:00 da yangilanadi'; }
+      if(track){ track.setAttribute('aria-valuemax',String(data.dailyLimit)); track.setAttribute('aria-valuenow',String(data.dailyRemaining)); }
+      if(fill) fill.style.width = `${Math.min(100,Math.max(0,(data.dailyRemaining/data.dailyLimit)*100))}%`;
       panel.classList.remove('is-error');
     }catch(error){
       const remaining = document.getElementById('profile-ai-usage-remaining');
@@ -118,6 +121,16 @@ async function refreshAiUsage(){
     }finally{ aiUsageLoading = null; }
   })();
   return aiUsageLoading;
+}
+function setProfileStat(id, value){
+  const box = document.getElementById(id);
+  const val = document.getElementById(id + '-v');
+  const wrap = document.getElementById('profile-stats');
+  if(!box || !val || !wrap) return;
+  const has = value !== null && value !== undefined && value !== '';
+  box.hidden = !has;
+  if(has) val.textContent = String(value);
+  wrap.hidden = !Array.from(wrap.children).some(el => !el.hidden);
 }
 function escapeHtml(str){ const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
 
@@ -543,68 +556,232 @@ function getBookAccessPresentation(book){
   };
 }
 
+// ---- Kutubxona (yangi dizayn) ----
+// Kirgan foydalanuvchining o'qish jarayoni (/api/progress). null = ma'lumot yo'q (kirmagan yoki xato).
+let bookProgressMap = null;
+async function loadBookProgress(){
+  try{
+    const res = await fetch('/api/progress', {credentials:'include', cache:'no-store', signal: AbortSignal.timeout(10000)});
+    if(!res.ok){ bookProgressMap = null; return; }
+    const data = await res.json();
+    bookProgressMap = data && data.progress && typeof data.progress === 'object' ? data.progress : {};
+  }catch(e){ bookProgressMap = null; }
+}
+
+const RD_BOOK_SHELVES = [
+  { key:'10-11', title:'10–11-SINF', min:10, max:11 },
+  { key:'7-9', title:'7–9-SINF', min:7, max:9 },
+  { key:'1-6', title:'1–6-SINF', min:1, max:6 }
+];
+const RD_COVER_PALETTES = {
+  algebra:['#2a3f8f','#141c45','#5295ff','#b9ccff'],
+  geometriya:['#11534f','#0b2324','#28dba8','#a6f0da'],
+  other:['#4b3392','#1d1540','#8f7bff','#d3caff']
+};
+
+function rdEl(tag, cls, text){
+  const el = document.createElement(tag);
+  if(cls) el.className = cls;
+  if(text !== undefined && text !== null) el.textContent = text;
+  return el;
+}
+function rdSvg(markup, size){
+  const wrap = document.createElement('span');
+  wrap.innerHTML = '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+markup+'</svg>';
+  return wrap.firstChild;
+}
+const RD_ICON_BOOK = '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6"/>';
+const RD_ICON_ARROW = '<path d="M4 12h16M14 6l6 6-6 6"/>';
+
+function bookGradeNumber(book){
+  const m = String(book?.grade || '').match(/\d+/);
+  const n = m ? Number(m[0]) : NaN;
+  return n >= 1 && n <= 11 ? n : null;
+}
+function bookShelfKey(book){
+  const n = bookGradeNumber(book);
+  if(n === null) return 'other';
+  const shelf = RD_BOOK_SHELVES.find(s => n >= s.min && n <= s.max);
+  return shelf ? shelf.key : 'other';
+}
+
+function rdBookCover(b, small){
+  const cover = rdEl('div', 'rd-cover' + (small ? ' rd-cover-sm' : ''));
+  const subject = String(b.subject || '').trim();
+  const key = /algebra/i.test(subject + ' ' + b.title) ? 'algebra' : /geometr/i.test(subject + ' ' + b.title) ? 'geometriya' : 'other';
+  const p = RD_COVER_PALETTES[key];
+  cover.style.setProperty('--c1', p[0]); cover.style.setProperty('--c2', p[1]);
+  cover.style.setProperty('--c3', p[2]); cover.style.setProperty('--c4', p[3]);
+  if(b.coverUrl){
+    cover.classList.add('has-image');
+    const img = document.createElement('img');
+    img.src = b.coverUrl; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+    cover.appendChild(img);
+    return cover;
+  }
+  const g = bookGradeNumber(b);
+  cover.append(
+    rdEl('span', 'rd-cover-subject', (subject || 'MATHLVL').toUpperCase().slice(0, 18)),
+    rdEl('span', 'rd-cover-big', g !== null ? String(g) : String(b.title || 'M').trim().charAt(0).toUpperCase()),
+    rdEl('span', 'rd-cover-foot', b.category || (g !== null ? g + '-sinf' : ''))
+  );
+  return cover;
+}
+
+function rdBookCard(b, selectable){
+  const card = rdEl('article', 'rd-book');
+  const access = getBookAccessPresentation(b);
+  const grade = b.grade && b.grade !== 'ALL' ? String(b.grade) : '';
+  const meta = b.author || [grade, b.subject].filter(Boolean).join(' · ') || b.category || 'Matematika';
+
+  card.appendChild(rdBookCover(b, false));
+  const info = rdEl('div', 'rd-book-info');
+  const title = rdEl('h3', 'rd-book-title');
+  if(selectable){
+    const open = rdEl('button', 'rd-book-open', b.title || 'Kitob');
+    open.type = 'button';
+    open.addEventListener('click', ()=> openBookInChat(b));
+    title.appendChild(open);
+  }else title.textContent = b.title || 'Kitob';
+  info.append(title, rdEl('span', 'rd-book-meta', meta));
+  if((b.accessType || 'FREE') !== 'FREE'){
+    info.appendChild(rdEl('span', 'rd-book-access ' + access.cls, access.label));
+  }
+  card.appendChild(info);
+
+  if(bookProgressMap){
+    const p = bookProgressMap[b.id];
+    const pct = p ? Math.max(0, Math.min(100, Math.round(Number(p.progressPercent) || 0))) : 0;
+    if(p && pct > 0){
+      const row = rdEl('div', 'rd-book-progress');
+      const bar = rdEl('span', 'rd-bar'); const fill = rdEl('span'); fill.style.width = pct + '%'; bar.appendChild(fill);
+      row.append(bar, rdEl('span', 'rd-book-pct', pct + '%'));
+      card.appendChild(row);
+    }else card.appendChild(rdEl('span', 'rd-book-new', 'Hali ochilmagan'));
+  }
+  return card;
+}
+
+function renderBookContinue(){
+  const box = document.getElementById('rd-books-continue');
+  if(!box) return;
+  box.hidden = true; box.innerHTML = '';
+  if(!bookProgressMap || booksLoadError) return;
+  if(bookSearchInput && bookSearchInput.value.trim()) return;
+  const list = Object.values(bookProgressMap)
+    .filter(p => p && p.bookId && Number(p.progressPercent) < 100)
+    .sort((a,b)=> Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+  let book = null, prog = null;
+  for(const p of list){
+    const found = booksCache.find(x => String(x.id) === String(p.bookId));
+    if(found){ book = found; prog = p; break; }
+  }
+  if(!book) return;
+  const pct = Math.max(0, Math.min(100, Math.round(Number(prog.progressPercent) || 0)));
+  const text = rdEl('div', 'rd-continue-text');
+  const chip = rdEl('span', 'rd-kicker', 'O‘QISHNI DAVOM ETTIRISH');
+  const h2 = rdEl('h2', '', book.title || 'Kitob'); h2.id = 'rd-continue-title';
+  const sub = rdEl('p', 'rd-continue-sub', prog.totalPages > 1 ? prog.currentPage + '-bet · jami ' + prog.totalPages + ' bet' : prog.currentPage + '-bet');
+  const row = rdEl('div', 'rd-continue-bar');
+  const bar = rdEl('span', 'rd-bar'); const fill = rdEl('span'); fill.style.width = pct + '%'; bar.appendChild(fill);
+  row.append(bar, rdEl('span', 'rd-continue-pct', pct + '% o‘qilgan'));
+  text.append(chip, h2, sub, row);
+  const go = rdEl('button', 'rd-btn');
+  go.type = 'button';
+  go.append('Davom etish', rdSvg(RD_ICON_ARROW, 16));
+  go.addEventListener('click', ()=> openBookInChat(book));
+  box.append(rdBookCover(book, true), text, go);
+  box.hidden = false;
+}
+
+// Faqat haqiqatan kerak filtrlarni ko'rsatadi (hozir Plus/Sotiladi kitob bo'lmasa chiqmaydi).
+function syncLibraryFilters(){
+  const row = document.getElementById('library-filter-row');
+  if(!row) return;
+  const books = booksCache;
+  const total = books.length;
+  const defs = [{ key:'ALL', label:'Barchasi' }];
+  const shelfKeys = RD_BOOK_SHELVES.filter(s => books.some(b => bookShelfKey(b) === s.key));
+  if(shelfKeys.length > 1) shelfKeys.forEach(s => defs.push({ key:'GRADE:' + s.key, label:s.title.charAt(0) + s.title.slice(1).toLowerCase() }));
+  const count = fn => books.filter(fn).length;
+  const partial = n => n > 0 && n < total;
+  if(partial(count(b => (b.bookType || 'TEXTBOOK') === 'TEXTBOOK'))) defs.push({ key:'TEXTBOOK', label:'Darsliklar' });
+  if(partial(count(b => (b.bookType || 'TEXTBOOK') === 'SUPPLEMENTARY'))) defs.push({ key:'SUPPLEMENTARY', label:'Qo‘shimcha' });
+  if(partial(count(b => (b.accessType || 'FREE') === 'FREE'))) defs.push({ key:'FREE', label:'Bepul' });
+  if(count(b => b.accessType === 'PLUS' || b.accessType === 'PLUS_OR_PURCHASE') > 0) defs.push({ key:'PLUS', label:'Plus' });
+  if(count(b => b.accessType === 'PURCHASE' || b.accessType === 'PLUS_OR_PURCHASE') > 0) defs.push({ key:'PURCHASE', label:'Sotiladi' });
+  if(!defs.some(d => d.key === activeLibraryFilter)) activeLibraryFilter = 'ALL';
+  row.innerHTML = '';
+  defs.forEach(d => {
+    const btn = rdEl('button', 'rd-tab' + (d.key === activeLibraryFilter ? ' active' : ''), d.label);
+    btn.type = 'button'; btn.dataset.libraryFilter = d.key;
+    btn.setAttribute('aria-pressed', d.key === activeLibraryFilter ? 'true' : 'false');
+    row.appendChild(btn);
+  });
+  row.hidden = defs.length < 2;
+}
+
 function renderBookGrid(containerEl, books, {selectable, deletable}){
   if(!containerEl) return;
   containerEl.innerHTML = '';
   if(booksLoadError){
-    const message = document.createElement('p'); message.textContent = booksLoadError;
-    const retry = document.createElement('button'); retry.className = 'ghost-btn'; retry.textContent = 'Qayta urinish'; retry.onclick = refreshAllBookViews;
-    containerEl.append(message, retry); return;
+    const box = rdEl('div', 'rd-empty');
+    box.setAttribute('role', 'alert');
+    box.append(rdSvg(RD_ICON_BOOK, 28), rdEl('strong', '', booksLoadError));
+    const retry = rdEl('button', 'rd-btn-ghost', 'Qayta urinish'); retry.type = 'button'; retry.onclick = refreshAllBookViews;
+    box.appendChild(retry);
+    containerEl.appendChild(box);
+    renderBookContinue();
+    return;
   }
   updateBookSearchCount(books.length);
   if(books.length === 0){
-    containerEl.innerHTML = '<div class="library-empty"><div><div style="font-size:28px;margin-bottom:8px;">📚</div><strong style="display:block;color:#dfe5ef;margin-bottom:5px;">Bu bo‘limda kitob topilmadi</strong><span>Qidiruv yoki filtrni o‘zgartirib ko‘ring.</span></div></div>';
+    const none = booksCache.length === 0;
+    const box = rdEl('div', 'rd-empty');
+    box.append(rdSvg(RD_ICON_BOOK, 28),
+      rdEl('strong', '', none ? 'Hozircha kitoblar yo‘q' : 'Bu bo‘limda kitob topilmadi'),
+      rdEl('span', '', none ? 'Kitoblar qo‘shilgach shu yerda ko‘rinadi.' : 'Qidiruv yoki filtrni o‘zgartirib ko‘ring.'));
+    containerEl.appendChild(box);
+    renderBookContinue();
     return;
   }
 
-  books.forEach(b=>{
-    const card = document.createElement('article');
-    card.className = 'book-card';
-    card.tabIndex = selectable ? 0 : -1;
+  const hasGrades = books.some(b => bookGradeNumber(b) !== null);
+  const groups = [];
+  if(hasGrades){
+    RD_BOOK_SHELVES.forEach(s => {
+      const items = books.filter(b => bookShelfKey(b) === s.key);
+      if(items.length) groups.push({ title:s.title, items });
+    });
+    const rest = books.filter(b => bookShelfKey(b) === 'other');
+    if(rest.length) groups.push({ title:'BOSHQA KITOBLAR', items:rest });
+  }else groups.push({ title:'', items:books });
 
-    const access = getBookAccessPresentation(b);
-    const grade = b.grade && b.grade !== 'ALL' ? escapeHtml(b.grade) : '';
-    const subject = b.subject ? escapeHtml(b.subject) : '';
-    const meta = [grade, subject].filter(Boolean).join(' • ');
-    const fallbackMeta = b.category ? escapeHtml(b.category) : (b.author ? escapeHtml(b.author) : 'Matematika');
-
-    card.innerHTML = `
-      <div class="book-cover-shell">
-        ${b.coverUrl
-          ? `<img class="book-cover-image" src="${b.coverUrl}" alt="${escapeHtml(b.title)}" loading="lazy">`
-          : `<div class="book-cover-placeholder" aria-hidden="true"><span>MATHLVL</span><strong>${escapeHtml(b.title)}</strong></div>`
-        }
-      </div>
-
-      <div class="book-card-content">
-        <h3 class="b-title">${escapeHtml(b.title)}</h3>
-        <div class="book-meta-line">${meta || fallbackMeta}</div>
-        <div class="book-access-badge ${access.cls}">
-          <span class="book-access-dot"></span>
-          <span>${access.label}</span>
-        </div>
-      </div>
-    `;
-
-    if(selectable){
-      const open = ()=> openBookInChat(b);
-      card.addEventListener('click', open);
-      card.addEventListener('keydown', e=>{
-        if(e.key === 'Enter' || e.key === ' '){
-          e.preventDefault();
-          open();
-        }
-      });
+  groups.forEach(g => {
+    const shelf = rdEl('section', 'rd-shelf');
+    if(g.title){
+      shelf.setAttribute('aria-label', g.title);
+      const head = rdEl('div', 'rd-shelf-head');
+      head.append(rdEl('span', '', g.title), rdEl('span', 'rd-shelf-line'), rdEl('span', 'rd-shelf-count', g.items.length + ' ta kitob'));
+      shelf.appendChild(head);
     }
-    containerEl.appendChild(card);
+    const grid = rdEl('div', 'rd-grid');
+    g.items.forEach(b => grid.appendChild(rdBookCard(b, selectable)));
+    shelf.appendChild(grid);
+    containerEl.appendChild(shelf);
   });
+  if(booksCache.length && booksCache.every(b => (b.accessType || 'FREE') === 'FREE')){
+    containerEl.appendChild(rdEl('p', 'rd-note', 'Barcha kitoblar bepul o‘qiladi.'));
+  }
+  renderBookContinue();
 }
 
 async function refreshAllBookViews(){
   if(document.getElementById('book-list-section-outer')?.dataset.booksRebuild === '1') return;
   const grid = document.getElementById('book-grid');
-  if(grid) grid.textContent = 'Kitoblar yuklanmoqda…';
-  await loadBooks();
+  if(grid) grid.innerHTML = '<p class="rd-loading" role="status">Kitoblar yuklanmoqda…</p>';
+  await Promise.all([loadBooks(), loadBookProgress()]);
+  syncLibraryFilters();
   runLibraryFilters();
 }
 
@@ -653,7 +830,16 @@ function filterBooksBySearch(books, query){
 
 function updateBookSearchCount(count){
   const el = document.getElementById('book-search-result-count');
-  if(el) el.textContent = count + ' ta kitob';
+  if(!el) return;
+  const total = booksCache.length;
+  if(count !== total){ el.textContent = count + ' ta kitob topildi · jami ' + total; return; }
+  const grades = booksCache.map(bookGradeNumber).filter(n => n !== null);
+  let range = '';
+  if(grades.length){
+    const lo = Math.min(...grades), hi = Math.max(...grades);
+    range = lo === hi ? ' · ' + lo + '-sinf' : ' · ' + lo + '–' + hi + '-sinf';
+  }
+  el.textContent = count + ' ta kitob' + range;
 }
 
 const bookSearchInput = document.getElementById('book-search');
@@ -679,6 +865,10 @@ let activeLibraryFilter = 'ALL';
 
 function filterBooksForLibrary(books){
   if(activeLibraryFilter === 'ALL') return books;
+  if(activeLibraryFilter.startsWith('GRADE:')){
+    const key = activeLibraryFilter.slice(6);
+    return books.filter(b => bookShelfKey(b) === key);
+  }
   if(activeLibraryFilter === 'FREE' || activeLibraryFilter === 'PLUS' || activeLibraryFilter === 'PURCHASE'){
     return books.filter(b => {
       if(activeLibraryFilter === 'PURCHASE') return b.accessType === 'PURCHASE' || b.accessType === 'PLUS_OR_PURCHASE';
@@ -696,14 +886,17 @@ function runLibraryFilters(){
   if(bookSearchClear) bookSearchClear.hidden = !bookSearchInput.value.trim();
 }
 
-document.querySelectorAll('.library-filter[data-library-filter]').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    activeLibraryFilter = btn.dataset.libraryFilter || 'ALL';
-    document.querySelectorAll('.library-filter[data-library-filter]').forEach(b=>{
-      b.classList.toggle('active', b === btn);
-    });
-    runLibraryFilters();
+// Filtr tugmalari dinamik qayta chiziladi, shuning uchun hodisa qator ustida tinglanadi.
+document.getElementById('library-filter-row')?.addEventListener('click', e=>{
+  const btn = e.target.closest('[data-library-filter]');
+  if(!btn) return;
+  activeLibraryFilter = btn.dataset.libraryFilter || 'ALL';
+  document.querySelectorAll('#library-filter-row [data-library-filter]').forEach(b=>{
+    const on = b === btn;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  runLibraryFilters();
 });
 if(bookSearchInput){
   bookSearchInput.addEventListener('input', runLibraryFilters);
@@ -2410,6 +2603,9 @@ function showSignedInUI(user){
 
   document.getElementById('profile-name').textContent = user.name || user.email;
   document.getElementById('profile-email').textContent = user.handle || user.email || '';
+  const providerNames = { google:'Google', email:'Email', telegram:'Telegram' };
+  const providerEl = document.getElementById('profile-provider');
+  if(providerEl) providerEl.textContent = providerNames[user.provider] ? `${providerNames[user.provider]} orqali kirgan` : '';
 
   const sidebarName = document.getElementById('sidebar-footer-name');
   if(sidebarName) sidebarName.textContent = user.name || user.email || 'Profil';
@@ -2417,6 +2613,7 @@ function showSignedInUI(user){
   refreshPlusStatus();
   refreshAiUsage();
   renderMyBooks();
+  loadPaymentSettings().then(()=>{ updateUpgradeLabel(); updatePlanPriceDisplay(); });
 }
 
 function formatUzDate(value){
@@ -2437,26 +2634,36 @@ function renderSubscriptionCard(plusData){
   const footerPlan = document.getElementById('sidebar-footer-plan');
   if(footerPlan) footerPlan.textContent = plusData && plusData.active ? 'MATHLVL Plus' : 'Bepul plan';
   const badge = document.getElementById('plan-badge');
+  const label = document.getElementById('plan-current-label');
   if(plusData.active){
     badge.textContent = 'MATHLVL PLUS';
     badge.classList.add('plus');
+    if(label) label.textContent = 'Hozir: Plus';
     const dateStr = formatUzDate(plusData.expiresAt);
     el.innerHTML = `
-      <div style="font-family:var(--font-display); font-size:16px; margin-bottom:4px;">MATHLVL Plus</div>
-      <div style="font-size:13px; color:var(--gold); margin-bottom:2px;">Faol</div>
-      <div style="font-size:13px; color:var(--text-dim); margin-bottom:16px;">${dateStr}gacha</div>
-      <button class="ghost-btn" id="manage-plan-btn" style="width:100%;">Tarifni boshqarish</button>
+      <div class="ac-plan-name">MATHLVL Plus</div>
+      <p class="ac-plan-state">Faol${dateStr ? ' · ' + dateStr + 'gacha' : ''}</p>
+      <p class="ac-plan-text">Kuniga 250 ta EDITH so‘rovi va har bir mock testdan keyin tahlil sizda ochiq.</p>
+      <button class="ac-btn-soft ac-btn-wide" id="manage-plan-btn" type="button">Tarifni boshqarish</button>
     `;
   }else{
     badge.textContent = 'MATHLVL FREE';
     badge.classList.remove('plus');
+    if(label) label.textContent = 'Hozir: Free';
     el.innerHTML = `
-      <div style="font-family:var(--font-display); font-size:16px; margin-bottom:4px;">MATHLVL Free</div>
-      <div style="font-size:13px; color:var(--text-dim); margin-bottom:16px;">Bepul imkoniyatlardan foydalanyapsiz.</div>
-      <button class="glow-btn" id="manage-plan-btn" style="width:100%;">MATHLVL Plus'ga o'tish</button>
+      <p class="ac-plan-text">Plus bilan EDITH limiti 2,5 baravar ko‘p va har bir mock testdan keyin shaxsiy tahlil.</p>
+      <button class="ac-btn-gold" id="manage-plan-btn" type="button">Plus’ga o‘tish</button>
     `;
+    updateUpgradeLabel();
   }
   document.getElementById('manage-plan-btn').addEventListener('click', ()=> openPlanSelect(plusData));
+}
+
+function updateUpgradeLabel(){
+  const btn = document.getElementById('manage-plan-btn');
+  if(!btn || window.MATHLVL_PLUS_ACTIVE) return;
+  const monthly = Number(paymentSettings && paymentSettings.monthlyPrice) || 0;
+  btn.textContent = monthly ? `Plus’ga o‘tish · ${formatSom(monthly)}/oy` : 'Plus’ga o‘tish';
 }
 
 async function refreshPlusStatus(){
@@ -2502,33 +2709,34 @@ async function renderMyBooks(){
   const el = document.getElementById('my-books-body');
   if(!el) return;
 
-  el.innerHTML = '<div class="profile-books-loading">Sotib olingan kitoblar yuklanmoqda...</div>';
+  el.innerHTML = '<div class="ac-empty profile-books-loading">Sotib olingan kitoblar yuklanmoqda...</div>';
 
   try{
     const res = await fetch('/api/gift?action=my-books', { cache:'no-store' });
     const data = await res.json().catch(()=>({}));
 
     if(res.status === 401){
-      el.innerHTML = '<div class="profile-books-empty">Sotib olingan kitoblarni ko‘rish uchun hisobingizga kiring.</div>';
+      el.innerHTML = '<div class="ac-empty profile-books-empty">Sotib olingan kitoblarni ko‘rish uchun hisobingizga kiring.</div>';
       return;
     }
     if(!res.ok) throw new Error(data.error || 'Kitoblar yuklanmadi');
 
     const books = Array.isArray(data.books) ? data.books : [];
     if(!books.length){
-      el.innerHTML = '<div class="profile-books-empty">Hali hech qanday kitob sotib olinmagan.</div>';
+      el.innerHTML = '<div class="ac-empty profile-books-empty">Hali hech qanday kitob sotib olinmagan.</div>';
+      setProfileStat('profile-stat-books', 0);
       return;
     }
 
-    const list = document.createElement('div');
-    list.className = 'profile-purchased-list';
+    const list = document.createElement('ul');
+    list.className = 'ac-books';
 
     books.forEach(book=>{
-      const row = document.createElement('div');
-      row.className = 'profile-purchased-book';
+      const row = document.createElement('li');
+      row.className = 'ac-book';
 
       const cover = document.createElement('div');
-      cover.className = 'profile-purchased-cover';
+      cover.className = 'ac-book-cover';
       if(book.coverUrl){
         const img = document.createElement('img');
         img.src = book.coverUrl;
@@ -2542,14 +2750,14 @@ async function renderMyBooks(){
       }
 
       const info = document.createElement('div');
-      info.className = 'profile-purchased-info';
+      info.className = 'ac-book-info';
 
       const title = document.createElement('div');
-      title.className = 'profile-purchased-title';
+      title.className = 'ac-book-title';
       title.textContent = book.title || 'Kitob';
 
       const meta = document.createElement('div');
-      meta.className = 'profile-purchased-meta';
+      meta.className = 'ac-book-meta';
       meta.textContent = [
         book.grade && book.grade !== 'ALL' ? book.grade : '',
         book.subject || '',
@@ -2557,7 +2765,7 @@ async function renderMyBooks(){
       ].filter(Boolean).join(' • ') || 'MATHLVL kitobi';
 
       const bought = document.createElement('div');
-      bought.className = 'profile-purchased-status';
+      bought.className = 'ac-book-status';
       bought.textContent = 'Sotib olingan';
 
       info.appendChild(title);
@@ -2566,7 +2774,7 @@ async function renderMyBooks(){
 
       const openBtn = document.createElement('button');
       openBtn.type = 'button';
-      openBtn.className = 'ghost-btn profile-purchased-open';
+      openBtn.className = 'ac-btn-soft ac-book-open';
       openBtn.textContent = 'Ochish';
       openBtn.addEventListener('click', ()=> openPurchasedBookFromProfile(book.id));
 
@@ -2577,20 +2785,21 @@ async function renderMyBooks(){
     });
 
     const error = document.createElement('div');
-    error.className = 'profile-books-error';
+    error.className = 'ac-empty profile-books-error';
     error.hidden = true;
 
     el.innerHTML = '';
     el.appendChild(list);
     el.appendChild(error);
+    setProfileStat('profile-stat-books', books.length);
   }catch(err){
-    el.innerHTML = '<div class="profile-books-empty">Sotib olingan kitoblarni yuklab bo‘lmadi.</div>';
+    el.innerHTML = '<div class="ac-empty profile-books-empty">Sotib olingan kitoblarni yuklab bo‘lmadi.</div>';
   }
 }
 
 // ---- Tarif tanlash ekrani ----
 let paymentSettings = { cardNumber: '', cardHolder: '', monthlyPrice: 0, yearlyPrice: 0 };
-let selectedCycle = 'monthly';
+let selectedCycle = 'yearly';
 let pendingBookPurchase = null;
 
 async function loadPaymentSettings(){
@@ -2618,13 +2827,21 @@ async function openBookPurchase(book){
   document.getElementById('plan-select-overlay').classList.add('open');
   document.getElementById('plan-card-view').style.display = 'none';
   document.getElementById('payment-pending-view').style.display = 'none';
+  fillPaymentView(price, 'Kitob xaridi · to‘lov', 'Yopish');
+
+  const status = document.getElementById('payment-submit-status');
+  if(status){ status.textContent = `Kitob: ${book.title}`; status.classList.remove('err'); }
+}
+
+function fillPaymentView(price, title, backLabel){
   document.getElementById('payment-instruction-view').style.display = 'block';
   document.getElementById('payment-amount').textContent = formatSom(price);
   document.getElementById('payment-card-number').textContent = paymentSettings.cardNumber;
   document.getElementById('payment-card-holder').textContent = paymentSettings.cardHolder;
-
-  const status = document.getElementById('payment-submit-status');
-  if(status){ status.textContent = `Kitob: ${book.title}`; status.classList.remove('err'); }
+  const titleEl = document.getElementById('payment-title');
+  if(titleEl) titleEl.textContent = title;
+  const backEl = document.getElementById('payment-back-label');
+  if(backEl) backEl.textContent = backLabel;
 }
 
 async function openPlanSelect(plusData){
@@ -2638,13 +2855,10 @@ async function openPlanSelect(plusData){
   if(plusData && plusData.active){
     const dateStr = formatUzDate(plusData.expiresAt);
     noteEl.style.display = 'block';
-    noteEl.innerHTML = `<div class="glass-card profile-section-card" style="margin-bottom:16px;">
-      <div style="font-size:12px; color:var(--text-dim); margin-bottom:6px;">Sizning hozirgi tarifingiz</div>
-      <div style="color:var(--gold); font-family:var(--font-display);">MATHLVL Plus — Faol, ${dateStr}gacha</div>
-    </div>`;
+    noteEl.textContent = `Hozirgi tarifingiz: MATHLVL Plus — faol${dateStr ? ', ' + dateStr + 'gacha' : ''}`;
   }else{
     noteEl.style.display = 'none';
-    noteEl.innerHTML = '';
+    noteEl.textContent = '';
   }
   await loadPaymentSettings();
   updatePlanPriceDisplay();
@@ -2662,21 +2876,50 @@ async function openPlanSelect(plusData){
 document.getElementById('plan-select-back').addEventListener('click', ()=>{
   document.getElementById('plan-select-overlay').classList.remove('open');
 });
-document.querySelectorAll('.plan-toggle-btn').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    document.querySelectorAll('.plan-toggle-btn').forEach(b=> b.classList.remove('active'));
-    btn.classList.add('active');
-    selectedCycle = btn.dataset.cycle;
+document.querySelectorAll('.ac-cycle-input').forEach(input=>{
+  input.addEventListener('change', ()=>{
+    if(!input.checked) return;
+    selectedCycle = input.dataset.cycle;
     updatePlanPriceDisplay();
   });
 });
+function groupDigits(n){
+  // 249000 -> "249 000" (brauzer tiliga bog'liq bo'lmagan, bo'luvchi bo'shliq)
+  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+}
 function formatSom(n){
-  return n ? n.toLocaleString('uz-UZ') + " so'm" : "Narx hali belgilanmagan";
+  return n ? groupDigits(n) + " so'm" : "Narx hali belgilanmagan";
 }
 function updatePlanPriceDisplay(){
-  const price = selectedCycle === 'monthly' ? paymentSettings.monthlyPrice : paymentSettings.yearlyPrice;
-  const label = selectedCycle === 'monthly' ? '/ oy' : '/ yil';
-  document.getElementById('plan-price').textContent = price ? `${formatSom(price)} ${label}` : "Narx tez orada e'lon qilinadi";
+  const monthly = Number(paymentSettings.monthlyPrice) || 0;
+  const yearly = Number(paymentSettings.yearlyPrice) || 0;
+  // Tanlangan muddatning narxi yo'q bo'lsa, narxi bor muddatga o'tamiz.
+  if(selectedCycle === 'yearly' && !yearly && monthly) selectedCycle = 'monthly';
+  if(selectedCycle === 'monthly' && !monthly && yearly) selectedCycle = 'yearly';
+  const num = n => n ? groupDigits(n) : '—';
+  const setText = (id, text)=>{ const el = document.getElementById(id); if(el) el.textContent = text; };
+  setText('plan-yearly-price', num(yearly));
+  setText('plan-monthly-price', num(monthly));
+
+  const badge = document.getElementById('plan-yearly-badge');
+  const saving = yearly && monthly ? Math.round((1 - yearly / (monthly * 12)) * 100) : 0;
+  if(badge){ badge.hidden = saving <= 0; badge.textContent = saving > 0 ? `${saving}% TEJASH` : ''; }
+  setText('plan-yearly-note', yearly ? `Oyiga ~${groupDigits(Math.round(yearly / 12))} so‘mga tushadi` : '12 oylik Plus');
+
+  document.querySelectorAll('.ac-cycle-input').forEach(input=>{
+    const on = input.dataset.cycle === selectedCycle;
+    input.checked = on;
+    input.closest('.ac-cycle')?.classList.toggle('is-selected', on);
+  });
+
+  const price = selectedCycle === 'monthly' ? monthly : yearly;
+  const btn = document.getElementById('plan-purchase-btn');
+  if(btn){
+    btn.disabled = !price;
+    btn.textContent = price
+      ? `${selectedCycle === 'monthly' ? 'Oylik' : 'Yillik'} Plus’ni olish · ${formatSom(price)}`
+      : 'Narx tez orada e’lon qilinadi';
+  }
 }
 document.getElementById('plan-purchase-btn').addEventListener('click', ()=>{
   if(!paymentSettings.cardNumber){
@@ -2685,21 +2928,26 @@ document.getElementById('plan-purchase-btn').addEventListener('click', ()=>{
     return;
   }
   const price = selectedCycle === 'monthly' ? paymentSettings.monthlyPrice : paymentSettings.yearlyPrice;
-  document.getElementById('payment-amount').textContent = formatSom(price);
-  document.getElementById('payment-card-number').textContent = paymentSettings.cardNumber;
-  document.getElementById('payment-card-holder').textContent = paymentSettings.cardHolder;
   document.getElementById('plan-card-view').style.display = 'none';
-  document.getElementById('payment-instruction-view').style.display = 'block';
+  fillPaymentView(price, `${selectedCycle === 'monthly' ? 'Oylik' : 'Yillik'} Plus · to‘lov`, 'Muddatni o‘zgartirish');
 });
 document.getElementById('payment-instruction-back-btn').addEventListener('click', ()=>{
   document.getElementById('payment-instruction-view').style.display = 'none';
+  if(pendingBookPurchase){
+    document.getElementById('plan-select-overlay').classList.remove('open');
+    return;
+  }
   document.getElementById('plan-card-view').style.display = 'block';
 });
 document.getElementById('payment-copy-card-btn').addEventListener('click', ()=>{
-  navigator.clipboard.writeText(paymentSettings.cardNumber);
-  const btn = document.getElementById('payment-copy-card-btn');
-  btn.textContent = 'Nusxalandi ✓';
-  setTimeout(()=> btn.textContent = 'Karta raqamini nusxalash', 1500);
+  const label = document.getElementById('payment-copy-label');
+  const done = ok=>{
+    if(!label) return;
+    label.textContent = ok ? 'Nusxalandi' : 'Nusxalab bo‘lmadi';
+    setTimeout(()=> label.textContent = 'Nusxalash', 1500);
+  };
+  try{ navigator.clipboard.writeText(paymentSettings.cardNumber).then(()=>done(true), ()=>done(false)); }
+  catch(e){ done(false); }
 });
 document.getElementById('payment-submit-btn').addEventListener('click', async ()=>{
   const fileInput = document.getElementById('payment-screenshot-input');
@@ -2744,7 +2992,7 @@ document.getElementById('payment-submit-btn').addEventListener('click', async ()
   }
 });
 document.getElementById('plan-open-redeem-btn').addEventListener('click', openRedeemScreen);
-document.getElementById('open-redeem-btn').addEventListener('click', ()=> openRedeemScreen());
+document.getElementById('open-redeem-btn')?.addEventListener('click', ()=> openRedeemScreen());
 
 // ---- Sovg'ani faollashtirish ekrani ----
 function openRedeemScreen(){
@@ -3167,34 +3415,150 @@ function renderMockTestList({background=false} = {}){
   activeMock = null;
   const list = document.getElementById('mocktest-list');
   if(!list) return;
-  list.innerHTML = mockTestData.map(t => `
-    <div class="mt-card">
-      <div class="mt-card-icon" style="background:rgba(61,169,252,.14);color:var(--blue);">π</div>
-      <div class="mt-card-body">
-        <div class="mt-card-title">${t.title}</div>
-        <div class="mt-card-meta">${mockTotalQuestions(t)} ta savol • ${t.minutes} daqiqa</div>
-        <div class="mt-card-result">${t.open.length ? `${t.closed.length} ta yopiq + ${t.open.length} ta ochiq (A/B qismlar). BBA formatiga mos mashq varianti.` : `${t.closed.length} ta yopiq savoldan iborat MATHLVL mock testi.`}</div>
-      </div>
-      <button class="glow-btn mt-card-start" type="button" data-mt-start="${t.id}">Boshlash</button>
-    </div>`).join('');
-  let savedHistory = [];
-  if(isAccountMockSession()){
-    try{ savedHistory = JSON.parse(localStorage.getItem('mathlvl_mock_results') || '[]'); }catch(e){}
+  const history = mockReadHistory();
+  const last = history[0] || null;
+
+  let lastCard = '';
+  if(last){
+    const total = Number(last.total) || 0, correct = Number(last.correct) || 0, answered = Number(last.answered) || 0;
+    const empty = Math.max(0, total - answered);
+    const when = mockShortDate(last.at);
+    lastCard = `
+      <section class="rd-last" aria-labelledby="rd-last-h">
+        <div class="rd-last-top">
+          <div class="rd-last-copy">
+            <span class="rd-kicker">OXIRGI NATIJA · ${escapeHtml(String(last.title || '').toUpperCase())}</span>
+            <h2 id="rd-last-h">${correct} / ${total} to‘g‘ri javob</h2>
+            <p>${when ? when + ' · ' : ''}${answered} ta savolga javob berilgan${empty ? `, ${empty} tasi bo‘sh qoldi` : ''}.</p>
+          </div>
+          ${mockRingMarkup(last.percent)}
+        </div>
+        ${mockSplitMarkup(mockSplitFromResult(last), answered, total)}
+        <div class="rd-actions">
+          <button class="rd-btn" type="button" data-mt-last-review>Batafsil tahlil ${RDM_ICON.arrowR}</button>
+          <button class="rd-btn-ghost" type="button" data-mt-all-results>Barcha natijalar</button>
+        </div>
+      </section>`;
   }
-  list.querySelectorAll('[data-mt-start]').forEach(btn=>{
-    const test = mockTestData.find(t=>String(t.id)===btn.dataset.mtStart);
-    const result = savedHistory.sort((a,b)=>new Date(b.at)-new Date(a.at)).find(r=>r.testId===test?.id || r.title===test?.title);
-    if(!result) return;
-    const review = document.createElement('button');
-    review.className='ghost-btn'; review.type='button'; review.textContent='Tahlili';
-    const score=document.createElement('span'); score.textContent=`Oxirgi natija: ${Number(result.percent)}%`;
-    score.style.cssText='display:block;margin-top:8px;font-size:12px;color:var(--text-dim)';
-    btn.parentElement.querySelector('.mt-card-body')?.appendChild(score);
-    review.addEventListener('click',()=>showSavedMockReview(result));
-    const actions=document.createElement('div'); actions.className='mock-card-actions';
-    btn.before(actions); actions.append(review,btn);
-  });
+
+  const cards = mockTestData.map((t, idx) => {
+    const attempts = history.filter(r => r.testId === t.id || r.title === t.title);
+    const latest = attempts[0] || null;
+    const draft = loadMockDraft(t.id);
+    const totalQ = mockTotalQuestions(t);
+    let state = 'new', tag = 'YANGI', note = 'hali ishlanmagan', extra = '';
+    if(draft){
+      const at = Math.max(1, Math.min(totalQ, (Number(draft.mockIndex) || 0) + 1));
+      state = 'draft'; tag = 'DAVOM ETMOQDA'; note = `${at}-topshiriqdan davom ettirish mumkin`;
+      extra = `<span class="rd-bar" aria-hidden="true"><span style="width:${Math.round(at / totalQ * 100)}%"></span></span>`;
+    }else if(latest){
+      state = 'done'; tag = `${Number(latest.percent) || 0}% · ISHLANGAN`;
+      const when = mockShortDate(latest.at);
+      note = when ? `${when} ishlangan` : 'ishlangan';
+    }
+    const actions = state === 'new'
+      ? `<button class="rd-btn rd-btn-sm" type="button" data-mt-start="${escapeHtml(String(t.id))}">Boshlash</button>`
+      : state === 'draft'
+        ? `<button class="rd-btn rd-btn-sm" type="button" data-mt-start="${escapeHtml(String(t.id))}">Davom ettirish</button>`
+        : `<button class="rd-btn-ghost rd-btn-sm" type="button" data-mt-review="${escapeHtml(String(t.id))}">Tahlil</button>
+           <button class="rd-btn-ghost rd-btn-sm" type="button" data-mt-start="${escapeHtml(String(t.id))}">Qayta ishlash</button>`;
+    return `
+      <article class="rd-test is-${state}">
+        <div class="rd-test-num" aria-hidden="true">${idx + 1}</div>
+        <div class="rd-test-body">
+          <div class="rd-test-title"><h3>${escapeHtml(String(t.title))}</h3><span class="rd-tag">${tag}</span></div>
+          <span class="rd-test-meta">${totalQ} topshiriq · ${t.minutes} daqiqa · ${note}</span>
+          ${extra}
+        </div>
+        <div class="rd-test-actions">${actions}</div>
+      </article>`;
+  }).join('');
+
+  const rules = [
+    'Vaqt to‘xtatilmaydi: 150 daqiqa tugasa test o‘zi yakunlanadi.',
+    'Hisobingiz bilan kirgan bo‘lsangiz, javoblar saqlanadi va testni keyin davom ettirish mumkin.',
+    'Savollarni istalgan tartibda ishlash mumkin.',
+    'Natija test tugashi bilan chiqadi; EDITH tahlili Plus tarifida.'
+  ];
+  list.innerHTML = `
+    <div class="rd-mock-grid">
+      <div class="rd-mock-main">
+        ${lastCard}
+        <section class="rd-shelf" aria-labelledby="rd-tests-h">
+          <div class="rd-shelf-head"><h2 id="rd-tests-h">MILLIY SERTIFIKAT · MATEMATIKA</h2><span class="rd-shelf-line"></span><span class="rd-shelf-count">${mockTestData.length} ta test</span></div>
+          ${cards || '<div class="rd-empty"><strong>Hozircha testlar yo‘q</strong><span>Testlar qo‘shilgach shu yerda ko‘rinadi.</span></div>'}
+        </section>
+      </div>
+      <aside class="rd-mock-side">
+        <section class="rd-panel" aria-labelledby="rd-rules-h">
+          <h2 id="rd-rules-h">Test qoidalari</h2>
+          <ul class="rd-rules">${rules.map(r => `<li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${r}</span></li>`).join('')}</ul>
+        </section>
+      </aside>
+    </div>`;
+
   list.querySelectorAll('[data-mt-start]').forEach(btn => btn.addEventListener('click', () => startMockTest(btn.dataset.mtStart)));
+  list.querySelectorAll('[data-mt-review]').forEach(btn => {
+    const test = mockTestData.find(t => String(t.id) === btn.dataset.mtReview);
+    const result = history.find(r => r.testId === test?.id || r.title === test?.title);
+    if(result) btn.addEventListener('click', () => showSavedMockReview(result));
+    else btn.hidden = true;
+  });
+  list.querySelectorAll('[data-mt-last-review]').forEach(b => b.addEventListener('click', () => showSavedMockReview(last)));
+  list.querySelectorAll('[data-mt-all-results]').forEach(b => b.addEventListener('click', () => document.getElementById('mocktest-results-btn')?.click()));
+}
+
+// ---- Mock test: ro'yxat (yangi dizayn) ----
+const RDM_SVG = (body, size=16) => `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const RDM_ICON = {
+  arrowR: RDM_SVG('<path d="M3 8h10M9 4l4 4-4 4"/>'),
+  arrowL: RDM_SVG('<path d="M13 8H3M7 4L3 8l4 4"/>'),
+  clock: RDM_SVG('<circle cx="8" cy="9" r="5.5" stroke-width="1.6"/><path d="M8 6v3l2 1.5M6 1.5h4" stroke-width="1.6"/>'),
+  lock: RDM_SVG('<rect x="3" y="7" width="10" height="7" rx="2" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke-width="1.6"/>'),
+  spark: RDM_SVG('<path d="M8 1.5l1.6 4.4 4.4 1.6-4.4 1.6L8 13.5 6.4 9.1 2 7.5l4.4-1.6z" stroke-width="1.5"/>'),
+  doc: RDM_SVG('<path d="M4 1.5h5.5L13 5v9.5H4z M9 1.5V5h4" stroke-width="1.5"/>')
+};
+
+function mockReadHistory(){
+  if(!isAccountMockSession()) return [];
+  try{
+    const v = JSON.parse(localStorage.getItem('mathlvl_mock_results') || '[]');
+    return Array.isArray(v) ? v.slice().sort((a,b)=> new Date(b.at) - new Date(a.at)) : [];
+  }catch(e){ return []; }
+}
+const RD_UZ_MONTHS = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentyabr','oktyabr','noyabr','dekabr'];
+function mockShortDate(iso){
+  const d = new Date(iso);
+  if(Number.isNaN(d.getTime())) return '';
+  return d.getDate() + '-' + RD_UZ_MONTHS[d.getMonth()];
+}
+// Natija elementlaridan yopiq/ochiq bo'yicha hisob (eski natijalarda items bo'lmasligi mumkin).
+function mockSplitFromResult(result){
+  const items = Array.isArray(result?.items) ? result.items : [];
+  const closed = items.filter(i => i.section === 'Yopiq');
+  if(!closed.length) return null;
+  const openMap = new Map();
+  items.filter(i => i.section !== 'Yopiq').forEach(i => {
+    const key = parseInt(i.label, 10);
+    openMap.set(key, (openMap.get(key) ?? true) && i.isCorrect === true);
+  });
+  return {
+    closedOk: closed.filter(i => i.isCorrect).length, closedTotal: closed.length,
+    openOk: [...openMap.values()].filter(Boolean).length, openTotal: openMap.size
+  };
+}
+function mockRingMarkup(percent){
+  const p = Math.max(0, Math.min(100, Number(percent) || 0));
+  return `<div class="rd-ring" role="img" aria-label="${p} foiz to‘g‘ri" style="--p:${p}"><div><span>${p}%</span></div></div>`;
+}
+function mockSplitMarkup(split, answered, total){
+  const cells = [];
+  if(split){
+    cells.push(['Yopiq savollar', `${split.closedOk} / ${split.closedTotal}`, 'ok']);
+    if(split.openTotal) cells.push(['Ochiq savollar', `${split.openOk} / ${split.openTotal}`, 'warn']);
+  }
+  if(answered !== undefined && answered !== null) cells.push(['Javob berilgan', `${answered} / ${total}`, '']);
+  return cells.length ? `<div class="rd-split">${cells.map(([k,v,c]) => `<div><span>${k}</span><strong class="${c}">${v}</strong></div>`).join('')}</div>` : '';
 }
 
 function showSavedMockReview(result){
@@ -3203,7 +3567,7 @@ function showSavedMockReview(result){
     <div class="mock-review-header"><div><span class="mock-review-label">OXIRGI NATIJA</span><h3>${escapeHtml(result.title)}</h3></div><button class="ghost-btn" id="mock-review-back" type="button">← Mock testlar</button></div>
     <div class="mock-review-score"><strong>${Number(result.percent)}%</strong><span>${Number(result.correct)}/${Number(result.total)} to‘g‘ri javob</span></div>
     <p>${escapeHtml(new Date(result.at).toLocaleDateString('uz-UZ'))}</p>
-    <section class="mock-review-tutor"><h3>✦ EDITH</h3><div id="mock-saved-ai"></div>
+    <section class="mock-review-tutor"><h3>EDITH</h3><div id="mock-saved-ai"></div>
     <button class="glow-btn" id="mock-review-analyze" type="button" ${!result.items?.length?'disabled':''}>${result.feedback?'Tahlilni yangilash':'AI tahlilini olish'}</button>
     <p class="mock-review-note">Yangi AI so‘rovlari umumiy kunlik limitdan sarflanadi. Saqlangan tahlilni o‘qish limit sarflamaydi.</p>
     <form id="mock-review-chat"><label for="mock-review-question">Test bo‘yicha savolingiz</label><textarea id="mock-review-question" maxlength="4000" placeholder="Masalan, 12-savoldagi xatomni tushuntiring" required></textarea><button class="glow-btn" type="submit">Yuborish</button></form><div id="mock-review-reply" aria-live="polite"></div></section>
@@ -3287,29 +3651,63 @@ function updateMockClock(){
   el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
 }
 
+function rdMockScrollToQuestion(){
+  const card = document.querySelector('#mocktest-list .rd-q');
+  if(!card) return;
+  const r = card.getBoundingClientRect();
+  if(r.top < 0 || r.top > window.innerHeight * 0.6) card.scrollIntoView({block:'start'});
+  try{ card.focus({preventScroll:true}); }catch(e){}
+}
+
 function renderMockQuestion(){
   if(!activeMock) return;
   const list = document.getElementById('mocktest-list');
   const totalQ = mockTotalQuestions(activeMock);
-  const isClosed = mockIndex < activeMock.closed.length;
-  const localIndex = isClosed ? mockIndex : mockIndex - activeMock.closed.length;
+  const closedN = activeMock.closed.length;
+  const isClosed = mockIndex < closedN;
+  const localIndex = isClosed ? mockIndex : mockIndex - closedN;
   const q = isClosed ? activeMock.closed[localIndex] : activeMock.open[localIndex];
-  const sectionLabel = isClosed ? 'Yopiq test' : 'Ochiq test — A/B qismlar';
+  const answeredCount = mockAnsweredQuestions();
+  const emptyCount = totalQ - answeredCount;
+  const pct = totalQ ? Math.round(answeredCount / totalQ * 100) : 0;
+  const prevLabel = mockIndex > 0 ? `${mockIndex}-topshiriq` : 'Oldingi';
+  const nextLabel = mockIndex === totalQ - 1 ? 'Yakunlash' : `${mockIndex + 2}-topshiriq`;
 
   list.innerHTML = `
-    <div class="glass-card" style="padding:20px;">
-      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;">
-        <div><b>${activeMock.title}</b><div style="font-size:12px;color:var(--text-dim);margin-top:4px;">${sectionLabel} • ${mockIndex+1}/${totalQ}-topshiriq</div></div>
-        <div id="mock-clock" style="color:var(--gold);font-family:var(--font-mono);font-weight:800;"></div>
-      </div>
-      <div id="mock-question-text" style="font-size:17px;line-height:1.65;font-weight:600;margin:20px 0;"></div>
-      <div id="mock-answer-area"></div>
-      <div style="font-size:11.5px;color:var(--text-dim);margin-top:18px;">To‘liq javob berilgan: ${mockAnsweredQuestions()}/${mockTotalQuestions(activeMock)} ta savol</div>
-      <div id="mock-nav-grid" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;"></div>
-      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
-        <button class="ghost-btn" id="mock-prev" type="button" ${mockIndex===0?'disabled':''}>← Oldingi</button>
-        <button class="glow-btn" id="mock-next" type="button">${mockIndex===totalQ-1?'Yakunlash':'Keyingi →'}</button>
-        <button class="ghost-btn" id="mock-exit" type="button" style="margin-left:auto;">Testdan chiqish</button>
+    <div class="rd-run">
+      <header class="rd-run-top">
+        <div class="rd-run-title">
+          <h2>${escapeHtml(String(activeMock.title))}</h2>
+          <span>${answeredCount} / ${totalQ} javob berildi</span>
+        </div>
+        <div class="rd-run-actions">
+          <div class="rd-clock" role="timer" aria-label="Qolgan vaqt">${RDM_ICON.clock}<span id="mock-clock"></span></div>
+          <button class="rd-btn-ghost" id="mock-exit" type="button">Testdan chiqish</button>
+        </div>
+      </header>
+      <div class="rd-progress" role="progressbar" aria-label="Javob berilgan savollar" aria-valuemin="0" aria-valuemax="${totalQ}" aria-valuenow="${answeredCount}"><span style="width:${pct}%"></span></div>
+      <div class="rd-run-body">
+        <div class="rd-run-main">
+          <section class="rd-q" tabindex="-1" aria-label="${mockIndex + 1}-topshiriq">
+            <div class="rd-q-head"><span class="rd-kicker">${mockIndex + 1}-TOPSHIRIQ · ${isClosed ? 'YOPIQ' : 'OCHIQ'}</span></div>
+            <div id="mock-question-text" class="rd-q-text"></div>
+            <div id="mock-answer-area" class="rd-answers"></div>
+          </section>
+          <div class="rd-run-nav">
+            <button class="rd-btn-ghost" id="mock-prev" type="button" ${mockIndex === 0 ? 'disabled' : ''}>${RDM_ICON.arrowL}<span>${prevLabel}</span></button>
+            <button class="rd-btn" id="mock-next" type="button"><span>${nextLabel}</span>${RDM_ICON.arrowR}</button>
+          </div>
+        </div>
+        <aside class="rd-map" aria-labelledby="rd-map-h">
+          <div class="rd-map-head"><h2 id="rd-map-h">Savollar</h2><span>${emptyCount} ta bo‘sh</span></div>
+          <div id="mock-nav-grid"></div>
+          <ul class="rd-legend">
+            <li><i class="is-answered"></i>Javob berilgan</li>
+            <li><i class="is-empty"></i>Bo‘sh</li>
+            <li><i class="is-current"></i>Hozirgi</li>
+          </ul>
+          <p class="rd-map-note">Test davomida EDITH o‘chiq. Har bir savolni u bilan tahlil qilish test tugagach ochiladi.</p>
+        </aside>
       </div>
     </div>`;
 
@@ -3319,31 +3717,34 @@ function renderMockQuestion(){
 
   const answerArea = document.getElementById('mock-answer-area');
   if(isClosed){
-    answerArea.style.display = 'grid';
-    answerArea.style.gap = '10px';
-    const letters = ['A','B','C','D'];
+    answerArea.setAttribute('role', 'group');
+    answerArea.setAttribute('aria-label', 'Javob variantlari');
+    const letters = ['A','B','C','D','E','F'];
     q.o.forEach((text, i) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'ghost-btn';
-      btn.style.width = '100%';
-      btn.style.textAlign = 'left';
-      if(mockClosedAnswers[localIndex] === i){
-        btn.style.borderColor = 'var(--blue)';
-        btn.style.background = 'var(--blue-soft)';
-      }
-      const span = document.createElement('span');
-      span.textContent = `${letters[i]}) ${text}`;
-      btn.appendChild(span);
-      renderMockMath(span);
-      btn.addEventListener('click', () => { mockClosedAnswers[localIndex] = i; saveMockDraft(); renderMockQuestion(); });
+      btn.className = 'rd-opt';
+      const sel = mockClosedAnswers[localIndex] === i;
+      btn.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      const letter = document.createElement('span');
+      letter.className = 'rd-opt-l';
+      letter.textContent = letters[i] || String(i + 1);
+      const value = document.createElement('span');
+      value.className = 'rd-opt-v';
+      value.textContent = text;
+      btn.append(letter, value);
+      renderMockMath(value);
+      btn.addEventListener('click', () => {
+        mockClosedAnswers[localIndex] = i; saveMockDraft(); renderMockQuestion();
+        document.querySelector('#mock-answer-area .rd-opt[aria-pressed="true"]')?.focus({preventScroll:true});
+      });
       answerArea.appendChild(btn);
     });
   }else{
     answerArea.innerHTML = q.parts.map((p,pi)=>`
-      <div style="margin:12px 0;padding:14px;border:1px solid var(--border-soft);border-radius:12px;">
-        <div class="mock-open-label" style="font-weight:700;margin-bottom:8px;">${p.label}) ${p.ask}</div>
-        <input type="text" inputmode="decimal" class="mock-open-input" data-open-part="${pi}" placeholder="Qisqa javobni kiriting" value="${escapeHtml(mockOpenAnswers[localIndex][pi] || '')}">
+      <div class="rd-part">
+        <div class="mock-open-label rd-part-label">${p.label}) ${p.ask}</div>
+        <input type="text" inputmode="decimal" class="mock-open-input rd-input" data-open-part="${pi}" placeholder="Qisqa javobni kiriting" aria-label="${p.label} qism javobi" value="${escapeHtml(mockOpenAnswers[localIndex][pi] || '')}">
       </div>`).join('');
     answerArea.querySelectorAll('.mock-open-label').forEach(renderMockMath);
     answerArea.querySelectorAll('.mock-open-input').forEach(inp=>{
@@ -3351,27 +3752,38 @@ function renderMockQuestion(){
     });
   }
 
+  // Savollar xaritasi: YOPIQ / OCHIQ guruhlari
   const nav = document.getElementById('mock-nav-grid');
-  for(let i=0;i<totalQ;i++){
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ghost-btn';
-    btn.textContent = i + 1;
-    btn.style.padding = '7px 10px';
-    const answered = i < activeMock.closed.length
-      ? mockClosedAnswers[i] !== null
-      : mockOpenAnswers[i-activeMock.closed.length].some(v => String(v||'').trim());
-    if(i === mockIndex) btn.style.borderColor = 'var(--gold)';
-    else if(answered) btn.style.borderColor = 'var(--blue)';
-    btn.addEventListener('click', () => { mockIndex = i; saveMockDraft(); renderMockQuestion(); });
-    nav.appendChild(btn);
-  }
+  const addGroup = (label, from, to) => {
+    const title = document.createElement('div');
+    title.className = 'rd-map-group';
+    title.textContent = label;
+    const grid = document.createElement('div');
+    grid.className = 'rd-cells';
+    for(let i = from; i < to; i++){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rd-cell';
+      btn.textContent = i + 1;
+      const answered = i < closedN
+        ? mockClosedAnswers[i] !== null
+        : mockOpenAnswers[i - closedN].some(v => String(v || '').trim());
+      btn.dataset.state = answered ? 'answered' : 'empty';
+      if(i === mockIndex){ btn.setAttribute('aria-current', 'true'); btn.classList.add('is-current'); }
+      btn.setAttribute('aria-label', `${i + 1}-topshiriq, ${answered ? 'javob berilgan' : 'bo‘sh'}${i === mockIndex ? ', hozirgi' : ''}`);
+      btn.addEventListener('click', () => { mockIndex = i; saveMockDraft(); renderMockQuestion(); rdMockScrollToQuestion(); });
+      grid.appendChild(btn);
+    }
+    nav.append(title, grid);
+  };
+  addGroup(`YOPIQ · 1–${closedN}`, 0, closedN);
+  if(totalQ > closedN) addGroup(`OCHIQ · ${closedN + 1}–${totalQ}`, closedN, totalQ);
 
   document.getElementById('mock-prev').addEventListener('click', () => {
-    if(mockIndex > 0){ mockIndex--; saveMockDraft(); renderMockQuestion(); }
+    if(mockIndex > 0){ mockIndex--; saveMockDraft(); renderMockQuestion(); rdMockScrollToQuestion(); }
   });
   document.getElementById('mock-next').addEventListener('click', () => {
-    if(mockIndex < totalQ - 1){ mockIndex++; saveMockDraft(); renderMockQuestion(); }
+    if(mockIndex < totalQ - 1){ mockIndex++; saveMockDraft(); renderMockQuestion(); rdMockScrollToQuestion(); }
     else if(confirm('Test yakunlansinmi?')) finishMockTest(false);
   });
   document.getElementById('mock-exit').addEventListener('click', () => {
@@ -3441,20 +3853,28 @@ function finishMockTest(autoFinish){
   const list = document.getElementById('mocktest-list');
   const mockCanAnalyze = window.MATHLVL_PLUS_ACTIVE === true;
   list.innerHTML = `
-    <div class="glass-card" style="text-align:center;padding:28px;">
-      <div style="font-size:42px;">${percent>=70?'🏆':percent>=50?'📈':'📚'}</div>
-      <h3>${mockTotalQuestions(activeMock)} ta savol bo‘yicha natija</h3>
-      <div>To‘g‘ri javoblar: ${correct}/${totalElements} ta savol. Ochiq savolning barcha qismlari to‘g‘ri bo‘lsa, 1 ta hisoblanadi.</div>
-      <div style="font-size:30px;font-weight:800;color:var(--blue);">${percent}%</div>
-      <div style="color:var(--text-dim);margin:8px 0 8px;">Yopiq: ${correctClosed}/${activeMock.closed.length} • Ochiq A/B: ${correctOpen}/${totalElements-activeMock.closed.length} • Javob berilgan: ${answered}/${totalElements}${autoFinish?' • Vaqt tugadi':''}</div>
-      <div style="max-width:650px;margin:0 auto 20px;font-size:12px;line-height:1.55;color:var(--text-dim);">Bu MATHLVL mashq ko‘rsatkichi. Rasmiy Milliy sertifikat natijasi oddiy foiz bilan emas, BBAning statistik baholash usuli (Rash modeli) asosida hisoblanadi.</div>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-        <button class="glow-btn" id="mock-ai-feedback" type="button">${mockCanAnalyze?'✨ EDITH tahlili':'🔒 EDITH tahlili — Plus'}</button>
-        <button class="ghost-btn" id="mock-back-list" type="button">Mock testlarga qaytish</button>
+    <section class="rd-last rd-result" aria-labelledby="rd-result-h">
+      <div class="rd-last-top">
+        <div class="rd-last-copy">
+          <span class="rd-kicker">NATIJA${autoFinish ? ' · VAQT TUGADI' : ''}</span>
+          <h2 id="rd-result-h">${correct} / ${totalElements} to‘g‘ri javob</h2>
+          <p>${mockTotalQuestions(activeMock)} ta savol bo‘yicha natija. Ochiq savolning barcha qismlari to‘g‘ri bo‘lsa, 1 ta hisoblanadi.</p>
+        </div>
+        ${mockRingMarkup(percent)}
       </div>
-      <div style="max-width:620px;margin:8px auto 0;font-size:12px;color:var(--text-dim);">${mockCanAnalyze?'AI 5 tagacha xato yoki javobsiz savolni tahlil qiladi.':'Batafsil tahlil MATHLVL Plus tarifida mavjud.'}</div>
-      <div id="mock-ai-feedback-box" style="display:none;max-width:720px;margin:18px auto 0;text-align:left;padding:18px;border:1px solid var(--border-soft);border-radius:14px;background:rgba(255,255,255,.025);line-height:1.65;"></div>
-    </div>`;
+      <div class="rd-split">
+        <div><span>Yopiq savollar</span><strong class="ok">${correctClosed} / ${activeMock.closed.length}</strong></div>
+        <div><span>Ochiq A/B</span><strong class="warn">${correctOpen} / ${totalElements-activeMock.closed.length}</strong></div>
+        <div><span>Javob berilgan</span><strong>${answered} / ${totalElements}</strong></div>
+      </div>
+      <p class="rd-fine">Bu MATHLVL mashq ko‘rsatkichi. Rasmiy Milliy sertifikat natijasi oddiy foiz bilan emas, BBAning statistik baholash usuli (Rash modeli) asosida hisoblanadi.</p>
+      <div class="rd-actions">
+        <button class="rd-btn" id="mock-ai-feedback" type="button">${mockCanAnalyze ? RDM_ICON.spark + ' EDITH tahlili' : RDM_ICON.lock + ' EDITH tahlili — Plus'}</button>
+        <button class="rd-btn-ghost" id="mock-back-list" type="button">Mock testlarga qaytish</button>
+      </div>
+      <p class="rd-fine">${mockCanAnalyze?'AI 5 tagacha xato yoki javobsiz savolni tahlil qiladi.':'Batafsil tahlil MATHLVL Plus tarifida mavjud.'}</p>
+      <div id="mock-ai-feedback-box" class="rd-feedback-box" style="display:none;"></div>
+    </section>`;
   document.getElementById('mock-back-list').addEventListener('click', renderMockTestList);
   document.getElementById('mock-ai-feedback').addEventListener('click', async ()=>{
     const btn = document.getElementById('mock-ai-feedback');
@@ -3531,12 +3951,17 @@ if(mockResultsBtn){
       try{ history = JSON.parse(localStorage.getItem('mathlvl_mock_results') || '[]'); }catch(e){}
     }else clearGuestMockStorage();
     const list = document.getElementById('mocktest-list');
+    history = history.slice().sort((a,b)=> new Date(b.at) - new Date(a.at));
     list.innerHTML = `
-      <div class="glass-card" style="padding:20px;">
-        <h3 style="margin-top:0;">Oxirgi natijalar</h3>
-        ${history.length ? history.map(r => `<div style="padding:10px 0;border-bottom:1px solid var(--border-soft);"><b>${r.title}</b><div style="font-size:12px;color:var(--text-dim);">${r.correct}/${r.total} ${r.total === 55 ? 'javob qismi (eski hisob)' : 'savol'} • ${r.percent}%</div></div>`).join('') : '<div class="empty-note">Hali natija yo‘q.</div>'}
-        <button class="ghost-btn" id="mock-results-back" type="button" style="margin-top:16px;">Orqaga</button>
-      </div>`;
+      <section class="rd-panel rd-history" aria-labelledby="rd-history-h">
+        <div class="rd-history-head"><h2 id="rd-history-h">Barcha natijalar</h2>
+          <button class="rd-btn-ghost" id="mock-results-back" type="button">${RDM_ICON.arrowL}<span>Mock testlar</span></button></div>
+        ${history.length ? `<ul class="rd-history-list">${history.map((r,i) => `<li>
+          <div><b>${escapeHtml(String(r.title || ''))}</b><span>${escapeHtml(mockShortDate(r.at))} · ${Number(r.correct)}/${Number(r.total)} ${Number(r.total) === 55 ? 'javob qismi (eski hisob)' : 'savol'}</span></div>
+          <strong>${Number(r.percent) || 0}%</strong>
+          <button class="rd-btn-ghost rd-btn-sm" type="button" data-history-review="${i}">Tahlil</button></li>`).join('')}</ul>` : '<div class="rd-empty"><strong>Hali natija yo‘q</strong><span>Birinchi testni tugatgach natija shu yerda ko‘rinadi.</span></div>'}
+      </section>`;
+    list.querySelectorAll('[data-history-review]').forEach(btn => btn.addEventListener('click', () => showSavedMockReview(history[Number(btn.dataset.historyReview)])));
     document.getElementById('mock-results-back').addEventListener('click', renderMockTestList);
   });
 }

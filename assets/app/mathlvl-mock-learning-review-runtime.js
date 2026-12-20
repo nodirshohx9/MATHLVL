@@ -40,7 +40,7 @@
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'mathlvl-math-keyboard-toggle';
-      toggle.innerHTML = '<span>⌨</span><span>Matematik belgilar</span>';
+      toggle.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 6.5h1M7.5 6.5h1M10.5 6.5h1M5 9.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Matematik belgilar</span>';
 
       const panel = document.createElement('div');
       panel.className = 'mathlvl-math-keyboard-panel';
@@ -134,7 +134,7 @@
     btn.type = 'button';
     btn.id = 'mathlvl-mock-finish-now';
     btn.className = 'ghost-btn mathlvl-mock-finish-now';
-    btn.textContent = '✓ Testni yakunlash';
+    btn.textContent = 'Testni yakunlash';
 
     btn.addEventListener('click',async ()=>{
       if(typeof activeMock === 'undefined' || !activeMock) return;

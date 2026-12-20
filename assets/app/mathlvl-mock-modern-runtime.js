@@ -154,7 +154,7 @@
   }
 
   function enhance(){
-    ensureHero();
+    // Yangi dizaynda "MOCK LAB" bloki yo'q: ensureHero() chaqirilmaydi.
     enhanceCards();
     enhanceRun();
     enhanceResult();

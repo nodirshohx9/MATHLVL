@@ -65,11 +65,43 @@ function render(){
       </aside></div>
       <p class="learning-footer-note">Boshlang‘ich mashqlar to‘plami: ${TOPICS.length} mavzu, ${QUESTIONS.length} savol. Foizlar shu mashqlardagi natijangizni bildiradi; rasmiy imtihon bali emas.</p>`;
   }
+  satRoot.innerHTML=satMarkup();
+}
+const SAT_WEIGHTS={'Algebra':'imtihonning ~35%','Advanced Math':'~35%','Problem-Solving and Data Analysis':'~15%','Geometry and Trigonometry':'~15%'};
+const UZ_MONTHS=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentyabr','oktyabr','noyabr','dekabr'];
+const uzDate=iso=>{const d=new Date(iso);return Number.isNaN(d.getTime())?'':`${d.getDate()}-${UZ_MONTHS[d.getMonth()]}`;};
+const SAT_PACE=95; // soniya: SAT'da bitta savolga o'rtacha 1 daqiqa 35 soniya
+const paceMinutes=n=>Math.max(1,Math.round(n*SAT_PACE/60));
+function satMarkup(){
   const sat=state.tracks.sat,domains=[...new Set(TOPICS.map(t=>t.domain))];
-  satRoot.innerHTML=`<div class="learning-head"><div><span class="learning-eyebrow">MATHLVL • SAT</span><h1>SAT Math</h1><p>Inglizcha savollar. Tushunarli yechimlar. Shaxsiy reja.</p></div><span class="learning-streak">${QUESTIONS.length} savol</span></div>${statusMarkup()}
-    <article class="learning-card learning-hero"><div class="learning-hero-copy"><span class="learning-eyebrow">O‘Z DARAJANGIZDAN BOSHLANG</span><h2>SAT Math sari<br>birinchi qadam</h2><p>Asosiy ko‘nikmalarni tekshiring va sizga mos mavzular bo‘yicha mashq qiling.</p>${button(sat.diagnostic?'O‘quv yo‘limni ochish →':'Diagnostikani boshlash →',sat.diagnostic?'open-path':'sat-diagnostic',true)}</div><div class="learning-orbit" aria-hidden="true">x²</div></article>
-    <div class="learning-card-heading" style="margin-top:28px"><h2>Mavzular bo‘yicha tayyorlaning</h2><span class="learning-small">4 yo‘nalish</span></div><div class="learning-domains">${domains.map((domain,i)=>`<section class="learning-card learning-domain"><span class="learning-eyebrow">0${i+1}</span><h3>${esc(domain)}</h3><p>${TOPICS.filter(t=>t.domain===domain).map(t=>esc(t.name)).join(' · ')}</p>${TOPICS.filter(t=>t.domain===domain).map(t=>button(esc(t.name)+' →','sat-topic',false,`data-topic="${t.id}"`)).join(' ')}</section>`).join('')}</div>
-    <p class="learning-footer-note">MATHLVL yaratgan mustaqil boshlang‘ich mashqlar. Bu to‘liq adaptiv SAT sinovi emas; College Board bilan hamkorlikni anglatmaydi. <a href="https://satsuite.collegeboard.org/sat/whats-on-the-test/math/overview" target="_blank" rel="noopener noreferrer">Rasmiy SAT Math ma’lumoti ↗</a></p>`;
+  const answered=Object.keys(sat.answers).length>0;
+  const weak=orderedTopics(sat)[0],weakCount=chooseQuestions(sat,'practice',weak.id).length;
+  const mistakes=Math.min(8,sat.mistakes.length);
+  const arrow='<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+  const sets=[`<button type="button" class="sat-set is-main" data-learning-action="sat-topic" data-topic="${weak.id}"><span class="sat-set-title">${answered?'Zaif mavzudan':'Mashqni boshlash'}</span><span class="sat-set-meta">${esc(weak.name)} · ${weakCount} savol · ${paceMinutes(weakCount)} daqiqa</span><span class="sat-set-cta">Boshlash ${arrow}</span></button>`];
+  if(mistakes)sets.push(`<button type="button" class="sat-set" data-learning-action="sat-review"><span class="sat-set-title">Xatolarni takrorlash</span><span class="sat-set-meta">${mistakes} savol · ${paceMinutes(mistakes)} daqiqa</span><span class="sat-set-cta">Takrorlash ${arrow}</span></button>`);
+  const topicCard=t=>{
+    const m=loaded?mastery(sat,t.id):null,total=QUESTIONS.filter(q=>q.topic===t.id).length;
+    const tone=m===null?'':m>=80?'is-good':m>=60?'is-mid':'is-low';
+    return `<button type="button" class="sat-topic ${tone}" data-learning-action="sat-topic" data-topic="${t.id}"><span class="sat-topic-row"><span class="sat-topic-name">${esc(t.name)}</span>${loaded?`<span class="sat-topic-state">${m===null?'Boshlanmagan':m+'%'}</span>`:''}</span><span class="sat-topic-en">${esc(t.en)} · ${total} savol</span>${m===null?'':`<span class="sat-bar" aria-hidden="true"><span style="width:${m}%"></span></span>`}</button>`;
+  };
+  const sessions=loaded?sat.sessions.slice(-4).reverse():[];
+  const modeName={diagnostic:'Diagnostika',review:'Xatolarni takrorlash',practice:'Mashq'};
+  const recent=loggedIn()&&loaded?`<section class="sat-panel" aria-labelledby="sat-recent-h"><h2 id="sat-recent-h">Oxirgi mashqlar</h2>${sessions.length?`<ul class="sat-recent">${sessions.map(s=>{const r=s.total?s.correct/s.total:0;return `<li><div><b>${modeName[s.mode]||'Mashq'}</b><span>${esc(uzDate(s.at))} · ${s.total} savol</span></div><strong class="${r>=.8?'is-good':r>=.5?'is-mid':'is-low'}">${s.correct} / ${s.total}</strong></li>`;}).join('')}</ul>`:'<p class="sat-empty">Hali mashq qilinmagan. Mavzuni tanlab boshlang.</p>'}</section>`:'';
+  const terms=Array.from({length:5},(_,i)=>TERMS[(termIndex+i)%TERMS.length]);
+  return `<div class="sat-page">
+    <header class="sat-head"><div><h1>SAT Math</h1><p>${QUESTIONS.length} ta savol · inglizcha shart, o‘zbekcha tushuntirish</p></div>
+    <button type="button" class="sat-link" data-learning-action="open-path"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13l4-4 3 3 5-6"/></svg>Rejangiz O‘quv yo‘limda</button></header>
+    ${statusMarkup()}
+    <section class="sat-quick" aria-labelledby="sat-quick-h"><div class="sat-quick-top"><div><span class="sat-kicker">IMTIHON TEZLIGI</span><h2 id="sat-quick-h">Imtihon tezligida ishlang</h2><p>SAT’da bitta savolga o‘rtacha 1 daqiqa 35 soniya beriladi. Mashq vaqtini shu tezlik bilan solishtiring.</p></div><div class="sat-pace" aria-hidden="true"><strong>1:35</strong><span>bitta savolga</span></div></div><div class="sat-sets">${sets.join('')}</div></section>
+    <div class="sat-cols">
+      <section class="sat-panel sat-domains" aria-labelledby="sat-dom-h"><div class="sat-panel-head"><h2 id="sat-dom-h">Yo‘nalishlar bo‘yicha</h2><span>Mavzuni tanlang, qisqa dars va mashq ochiladi</span></div>
+      ${domains.map(d=>`<div class="sat-domain"><div class="sat-domain-head"><h3>${esc(d.toUpperCase())}</h3>${SAT_WEIGHTS[d]?`<span>${SAT_WEIGHTS[d]}</span>`:''}</div><div class="sat-topics">${TOPICS.filter(t=>t.domain===d).map(topicCard).join('')}</div></div>`).join('')}</section>
+      <aside class="sat-aside">${recent}
+      <section class="sat-panel" aria-labelledby="sat-term-h"><h2 id="sat-term-h">Matematik ingliz tili</h2><p class="sat-panel-sub">Shartlarda uchraydigan so‘zlar</p><dl class="sat-terms">${terms.map(t=>`<div><dt>${esc(t[0])}</dt><dd>${esc(t[1])}</dd></div>`).join('')}</dl><button type="button" class="sat-link sat-link-block" data-learning-action="term">Boshqa atamalar</button></section></aside>
+    </div>
+    <p class="sat-note">MATHLVL yaratgan mustaqil boshlang‘ich mashqlar. Bu to‘liq adaptiv SAT sinovi emas; College Board bilan hamkorlikni anglatmaydi. <a href="https://satsuite.collegeboard.org/sat/whats-on-the-test/math/overview" target="_blank" rel="noopener noreferrer">Rasmiy SAT Math ma’lumoti</a></p>
+  </div>`;
 }
 async function load(){
   if(!loggedIn()||loading)return;
@@ -153,6 +185,7 @@ function action(name,el){
   if(name==='start'){begin('practice',orderedTopics(track())[0].id);return;}
   if(name==='review'){begin('review');return;}
   if(name==='sat-topic'){trackId='sat';begin('practice',el.dataset.topic);return;}
+  if(name==='sat-review'){trackId='sat';begin('review');return;}
   if(name==='open-path'){trackId='sat';openPath();return;}
   if(name==='questions'){questionView();return;}
   if(name==='skip'){answer(true);return;}
