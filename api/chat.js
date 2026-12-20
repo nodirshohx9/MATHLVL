@@ -1,6 +1,6 @@
 import {memoryRequest} from '../lib/memory.js';
 import { validateChat, outputLimit } from '../lib/chat-limits.js';
-import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
+import { aiCost, consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback, requestGeminiStreamWithFallback } from '../lib/gemini-request.js';
@@ -123,7 +123,7 @@ async function voiceHandler(req, res, action){
       if(!pcm.length || pcm.length > MAX_UTTERANCE_BYTES) return res.status(400).json({error:'Ovoz yozuvi juda uzun yoki bo‘sh.'});
       const ctx = validateTurnInput({ ...req.body, text: '.' });
       let usage;
-      try { usage = await consumeAiUsage(session.email); } catch { usage = { ok: false, message: 'AI limiti vaqtincha olinmadi.' }; }
+      try { usage = await consumeAiUsage(session.email, aiCost({ kind: 'voice' })); } catch { usage = { ok: false, message: 'AI limiti vaqtincha olinmadi.' }; }
       if(!usage.ok) return res.status(usage.status || 429).json({error: usage.message});
       const modelKey = 'mathlvl:voice:ttsmodel';
       const [voice, savedModel] = await Promise.all([
@@ -285,7 +285,7 @@ async function voiceHandler(req, res, action){
     const apiKey = process.env.GEMINI_API_KEY;
     if(!apiKey) return res.status(500).json({error:'Server sozlanmagan.'});
     let usage;
-    try { usage = await consumeAiUsage(session.email); }
+    try { usage = await consumeAiUsage(session.email, aiCost({ kind: 'voice' })); }
     catch { return res.status(503).json({error:'AI limiti vaqtincha olinmadi.'}); }
     if(!usage.ok) return res.status(usage.status).json({error:usage.message});
     const upstream = await requestGeminiWithFallback(apiKey, {
@@ -343,7 +343,7 @@ export default async function handler(req, res) {
     if(invalid) return res.status(400).json({error:invalid});
     if(req.body?.mode === 'mock-review' && !(await hasPlus(session.email))) return res.status(403).json({error:'Mock tahlili MATHLVL Plus tarifida mavjud.'});
     let usage;
-    try { usage = await consumeAiUsage(session.email); }
+    try { usage = await consumeAiUsage(session.email, req.body?.mode === 'mock-review' ? aiCost({ kind: 'analysis' }) : aiCost({ messages: req.body?.messages })); }
     catch { return res.status(503).json({error:'AI limiti vaqtincha olinmadi. Qayta urinib ko‘ring.'}); }
     if (!usage.ok) return res.status(usage.status).json({error:usage.message});
     const { system, messages = [], tools, max_tokens, mode } = req.body || {};

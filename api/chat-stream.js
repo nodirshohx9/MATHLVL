@@ -1,5 +1,5 @@
 import {memoryRequest, memoryMessages} from '../lib/memory.js';
-import { consumeAiUsage, hasPlus } from '../lib/ai-usage.js';
+import { aiCost, consumeAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { validateChat, outputLimit } from '../lib/chat-limits.js';
 import { teacherSystem } from '../lib/teacher.js';
 import { requestGeminiStreamWithFallback } from '../lib/gemini-request.js';
@@ -90,7 +90,7 @@ export default async function handler(request) {
   if (!apiKey) return jsonResponse({ error: 'Server sozlanmagan: GEMINI_API_KEY topilmadi' }, 500);
 
   let limit;
-  try { limit = await consumeAiUsage(session.email); }
+  try { limit = await consumeAiUsage(session.email, aiCost({ messages: body.messages })); }
   catch { return jsonResponse({error:'AI limiti vaqtincha olinmadi. Qayta urinib ko‘ring.'},503); }
   if (!limit.ok) return jsonResponse({error:limit.message},limit.status);
 

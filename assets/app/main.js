@@ -98,19 +98,21 @@ async function refreshAiUsage(){
       const track = document.getElementById('profile-ai-usage-track');
       const fill = document.getElementById('profile-ai-usage-fill');
       const access = document.getElementById('profile-ai-usage-access');
-      if(remaining) remaining.textContent = String(data.dailyRemaining);
-      if(limitEl) limitEl.textContent = `/ ${data.dailyLimit} so‘rov qoldi`;
-      if(count) count.textContent = `Bugun ${data.dailyUsed} / ${data.dailyLimit} ta umumiy AI so‘rovi ishlatildi`;
-      setProfileStat('profile-stat-used', data.dailyUsed);
+      const usedPct = Number.isFinite(data.usedPercent) ? data.usedPercent : Math.min(100, Math.round((data.dailyUsed / data.dailyLimit) * 100));
+      const leftPct = Math.max(0, 100 - usedPct);
+      if(remaining) remaining.textContent = `${usedPct}%`;
+      if(limitEl) limitEl.textContent = 'ishlatildi';
+      if(count) count.textContent = `Bugun limitning ${leftPct}% i qoldi. Qisqa savol kam, rasm va ovozli suhbat ko‘proq sarflaydi.`;
+      setProfileStat('profile-stat-used', `${usedPct}%`);
       if(planCopy) planCopy.textContent = data.isPlus
-        ? `Plus faol: kuniga ${data.dailyLimit} ta so‘rov. Bugun ${data.dailyRemaining} tasi qoldi.`
-        : `Bugun ${data.dailyRemaining} ta so‘rovingiz qoldi. Plus’da kunlik limit 250 taga oshadi va har bir mock testdan keyin shaxsiy tahlil olasiz.`;
+        ? `Plus faol: kunlik limit 2,5 baravar katta. Bugun ${leftPct}% qoldi.`
+        : `Bugun limitning ${leftPct}% i qoldi. Plus’da kunlik limit 2,5 baravar katta va har bir mock testdan keyin shaxsiy tahlil olasiz.`;
       if(access) access.textContent = data.isPlus
         ? 'Misol yechish, EDITH, kitob ichidagi yordam va mock tahlili shu umumiy limitdan sarflanadi.'
         : 'Misol yechish va EDITH shu limitdan sarflanadi. Kitob ichidagi AI yordam va mock tahlili Plus tarifida ochiladi.';
       if(reset){ const time = new Date(data.resetsAt).toLocaleTimeString('uz-UZ',{timeZone:'Asia/Tashkent',hour:'2-digit',minute:'2-digit'}); reset.textContent = time && time !== 'Invalid Date' ? `Har kuni ${time} da yangilanadi` : 'Har kuni 05:00 da yangilanadi'; }
-      if(track){ track.setAttribute('aria-valuemax',String(data.dailyLimit)); track.setAttribute('aria-valuenow',String(data.dailyRemaining)); }
-      if(fill) fill.style.width = `${Math.min(100,Math.max(0,(data.dailyRemaining/data.dailyLimit)*100))}%`;
+      if(track){ track.setAttribute('aria-valuemax','100'); track.setAttribute('aria-valuenow',String(usedPct)); }
+      if(fill) fill.style.width = `${Math.min(100,Math.max(0,usedPct))}%`;
       panel.classList.remove('is-error');
     }catch(error){
       const remaining = document.getElementById('profile-ai-usage-remaining');
@@ -2643,7 +2645,7 @@ function renderSubscriptionCard(plusData){
     el.innerHTML = `
       <div class="ac-plan-name">MATHLVL Plus</div>
       <p class="ac-plan-state">Faol${dateStr ? ' · ' + dateStr + 'gacha' : ''}</p>
-      <p class="ac-plan-text">Kuniga 250 ta EDITH so‘rovi va har bir mock testdan keyin tahlil sizda ochiq.</p>
+      <p class="ac-plan-text">2,5 baravar katta kunlik limit va har bir mock testdan keyin tahlil sizda ochiq.</p>
       <button class="ac-btn-soft ac-btn-wide" id="manage-plan-btn" type="button">Tarifni boshqarish</button>
     `;
   }else{
@@ -3022,7 +3024,7 @@ function plusDialog(title, message, confirmText, cancelText){
   const modal = document.createElement('dialog');
   modal.className = 'plus-celebration';
   modal.setAttribute('aria-label', title);
-  modal.innerHTML = `<div class="plus-celebration-icon" aria-hidden="true">✦</div><span class="plus-celebration-tag">MATHLVL PLUS</span><h2></h2><p></p><div class="plus-celebration-benefits">250 ta AI so‘rovi / kun · Kitob ichidagi AI · Mock tahlili</div><div class="plus-celebration-actions"><button class="glow-btn" type="button" data-plus-confirm></button>${cancelText?'<button class="ghost-btn" type="button" data-plus-cancel></button>':''}</div>`;
+  modal.innerHTML = `<div class="plus-celebration-icon" aria-hidden="true">✦</div><span class="plus-celebration-tag">MATHLVL PLUS</span><h2></h2><p></p><div class="plus-celebration-benefits">2,5 baravar katta AI limiti · Kitob ichidagi AI · Mock tahlili</div><div class="plus-celebration-actions"><button class="glow-btn" type="button" data-plus-confirm></button>${cancelText?'<button class="ghost-btn" type="button" data-plus-cancel></button>':''}</div>`;
   modal.querySelector('h2').textContent = title;
   modal.querySelector('p').textContent = message;
   modal.querySelector('[data-plus-confirm]').textContent = confirmText;

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { consumeAiUsage, hasPlus } from '../lib/ai-usage.js';
+import { aiCost, consumeAiUsage, hasPlus } from '../lib/ai-usage.js';
 
 export const config = { maxDuration: 60 };
 
@@ -324,7 +324,7 @@ export default async function handler(req, res) {
     }
 
     let usage;
-    try { usage = await consumeAiUsage(session.email); }
+    try { usage = await consumeAiUsage(session.email, aiCost({ kind: 'analysis' })); }
     catch { return res.status(503).json({ error: 'AI limiti vaqtincha olinmadi. Qayta urinib ko‘ring.' }); }
     if (!usage.ok) return res.status(usage.status).json({ error: usage.message });
 

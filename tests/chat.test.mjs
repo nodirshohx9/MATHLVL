@@ -91,7 +91,7 @@ test('QR close clears the stopped scanner even after its global reference is res
 });
 test('free teacher reaches quota validation while reader tutoring still requires Plus',async()=>{
  const stream=readFileSync('api/chat-stream.js','utf8');let quotaChecks=0;
- const ctx={process:{env:{GEMINI_API_KEY:'test-only'}},verifySession:async()=>({email:'qa@example.test'}),validateChat:()=>null,hasPlus:async()=>false,consumeAiUsage:async()=>{quotaChecks++;return {ok:false,status:429,message:'test quota'}},jsonResponse:(body,status)=>({body,status})};
+ const ctx={process:{env:{GEMINI_API_KEY:'test-only'}},verifySession:async()=>({email:'qa@example.test'}),validateChat:()=>null,hasPlus:async()=>false,aiCost:()=>1,consumeAiUsage:async()=>{quotaChecks++;return {ok:false,status:429,message:'test quota'}},jsonResponse:(body,status)=>({body,status})};
  vm.createContext(ctx);vm.runInContext(stream.slice(stream.indexOf('export default async function handler')).replace('export default ',''),ctx);
  const request=scope=>({method:'POST',json:async()=>({memory_scope:scope,messages:[{role:'user',content:'2+2'}]})});
  assert.equal((await ctx.handler(request('teacher'))).status,429);assert.equal(quotaChecks,1);
