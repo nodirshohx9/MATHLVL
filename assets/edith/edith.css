@@ -91,3 +91,5 @@ html[data-theme="light"] .edith-voice-cta.is-soon svg{stroke:#5a6788}
 #chat-window>#ai-welcome.edith-welcome{flex-shrink:0;justify-content:flex-start}
 #ai-welcome .edith-orb-btn.is-static{width:132px;height:132px;margin-top:16px}
 #ai-welcome .edith-orb-btn.is-static .edith-orb{width:92px;height:92px}
+/* "yoki pastda yozing" ajratgichi olib tashlandi: kartalar ustida joy qolsin */
+#ai-welcome .edith-voice-note+.edith-cards{margin-top:26px!important}
