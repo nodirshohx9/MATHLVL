@@ -4,7 +4,7 @@ import { consumeAiUsage, getAiUsage, hasPlus } from '../lib/ai-usage.js';
 import { teacherSystem } from '../lib/teacher.js';
 import crypto from 'crypto';
 import { requestGeminiWithFallback, requestGeminiStreamWithFallback } from '../lib/gemini-request.js';
-import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, parseSegmentLine, parseVoiceLine, setWorkingModel, getWorkingModel, speakable, streamSpeech, pcmToWav, audioTurnContents, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
+import { VOICE_SYSTEM, VOICE_SESSIONS_PER_DAY, validateTurnInput, sanitizeTurn, turnContents, resolveVoice, transcribePcm, synthesize, synthesizeOnce, listVoices, parseSegmentLine, parseVoiceLine, takeJsonObjects, setWorkingModel, getWorkingModel, speakable, streamSpeech, pcmToWav, audioTurnContents, MAX_UTTERANCE_BYTES, dayKey as voiceDayKey } from '../lib/voice.js';
 
 export const config = { maxDuration: 60 };
 
@@ -132,13 +132,18 @@ async function voiceHandler(req, res, action){
       res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');
       res.setHeader('X-Accel-Buffering','no');
       res.status(200);
-      const send = obj => { try { res.write(JSON.stringify(obj) + '\n'); } catch {} };
+      // The browser drops the request when the student talks over EDITH; stop spending speech on it then.
+      let clientGone = false;
+      // res, not req: a request "closes" as soon as its body is read, the response only when the socket goes.
+      res.on?.('close', () => { if(!res.writableEnded) clientGone = true; });
+      const send = obj => { if(clientGone) return; try { res.write(JSON.stringify(obj) + '\n'); } catch {} };
       const before = getWorkingModel();
       let index = 0, heard = null, stopped = false;
       let ttsChain = Promise.resolve();
       const speakSegment = (i, say) => {
         // Sequential per turn (VoiceLab limits concurrent sockets), but generation runs ahead of playback.
         ttsChain = ttsChain.then(async () => {
+          if(clientGone) return;
           let first = true;
           try {
             await streamSpeech(voiceKey, speakable(say), voice.id, { model: process.env.VOICELAB_MODEL || '', onChunk: chunk => {
@@ -183,9 +188,10 @@ async function voiceHandler(req, res, action){
         const decoder = new TextDecoder();
         let sse = '', text = '';
         const flush = final => {
-          let nl;
-          while((nl = text.indexOf('\n')) !== -1){ const line = text.slice(0, nl); text = text.slice(nl + 1); onLine(parseVoiceLine(line)); }
-          if(final && text.trim()){ onLine(parseVoiceLine(text)); text = ''; }
+          // Objects, not lines: the model sometimes puts two objects on one line or spreads one over several.
+          const r = takeJsonObjects(text);
+          text = final ? '' : r.rest;
+          for(const obj of r.objects) onLine(parseVoiceLine(obj));
         };
         while(true){
           const { value, done } = await reader.read();
@@ -201,18 +207,30 @@ async function voiceHandler(req, res, action){
         }
         flush(true);
       };
+      let audioErr = null;
       try{
         await runGemini(audioTurnContents({ wavBase64: pcmToWav(pcm.subarray(0, pcm.length - (pcm.length % 2))).toString('base64'), history: ctx.history, board: ctx.board, cursorY: ctx.cursorY }));
       }catch(err){
+        audioErr = err;
         console.error('VOICE_REPLY_AUDIO_GEMINI', err?.message || err);
-        if(!index && !stopped){
-          // Fallback: VoiceLab speech recognition, then answer the text.
-          try{
+      }
+      // The student was heard but EDITH has nothing to say yet (Gemini failed, or wrote no usable sentence).
+      // Never leave the turn silent: recognise the speech if needed, answer the text once more, and if that
+      // still yields nothing, say so plainly.
+      if(!index && !stopped && !clientGone){
+        try{
+          if(heard === null && audioErr){
             const text = await transcribePcm(voiceKey, new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.length - (pcm.length % 2)));
             if(!text){ send({ type: 'empty' }); stopped = true; }
-            else { heard = text; timing.heard = Date.now() - t0; send({ type: 'heard', text }); await runGemini(turnContents({ ...ctx, text })); }
-          }catch(e2){ console.error('VOICE_REPLY_FALLBACK', e2?.message || e2); send({ type: 'error', message: 'EDITH hozir band. Bir oz kutib qayta ayting.' }); }
-        }
+            else { heard = text; timing.heard = Date.now() - t0; send({ type: 'heard', text }); }
+          }
+          if(heard && !index && !stopped){
+            console.warn('VOICE_REPLY_RETRY', audioErr ? 'gemini-error' : 'no-segments');
+            timing.retry = true;
+            await runGemini(turnContents({ ...ctx, text: heard }));
+          }
+        }catch(e2){ console.error('VOICE_REPLY_FALLBACK', e2?.message || e2); }
+        if(!index && !stopped && (heard || audioErr)){ stopped = true; send({ type: 'error', message: 'EDITH javob bera olmadi. Bir oz kutib qayta ayting.' }); }
       }
       if(heard === null && !index && !stopped) send({ type: 'empty' });
       await ttsChain;

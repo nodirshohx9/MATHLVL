@@ -174,3 +174,22 @@ test('realtime speech streams chunks, authenticates with a header, and falls bac
   assert.equal(opened[0].key, 'vlk');
   resetModelCache();
 });
+
+test('streamed model text is split into objects whatever the layout', async () => {
+  const { takeJsonObjects, parseVoiceLine } = await import('../lib/voice.js');
+  // two objects on one line, the "heard" line glued to the first sentence
+  let r = takeJsonObjects('{"heard":"Ediz, salom"}{"say":"Salom!","draw":[]}\n');
+  assert.equal(r.objects.length, 2);
+  assert.deepEqual(parseVoiceLine(r.objects[0]), { heard: 'Ediz, salom' });
+  assert.deepEqual(parseVoiceLine(r.objects[1]), { segments: [{ say: 'Salom!', draw: [] }] });
+  // pretty-printed object inside a code fence and an array
+  r = takeJsonObjects('```json\n[\n  {\n    "say": "Keling",\n    "draw": [{"t":"clear"}]\n  }\n]\n```');
+  assert.equal(r.objects.length, 1);
+  assert.deepEqual(parseVoiceLine(r.objects[0]), { segments: [{ say: 'Keling', draw: [{ t: 'clear' }] }] });
+  // braces and quotes inside strings do not confuse it; an unfinished object is kept for the next chunk
+  r = takeJsonObjects('{"say":"a } b \\" {","draw":[]}{"say":"yarim');
+  assert.equal(r.objects.length, 1);
+  assert.equal(parseVoiceLine(r.objects[0]).segments[0].say, 'a } b " {');
+  assert.equal(r.rest, '{"say":"yarim');
+  assert.equal(takeJsonObjects(r.rest + '","draw":[]}').objects.length, 1);
+});

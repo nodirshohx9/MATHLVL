@@ -10,13 +10,15 @@ const timerEl = $('edith-live-timer');
 const micBtn = dialog?.querySelector('[data-edith-mic]');
 const board = dialog ? createBoard($('edith-board-svg')) : null;
 
-const VAD = { start: 0.018, bargeIn: 0.05, startMs: 160, bargeMs: 260, silenceMs: 650, minSpeechMs: 320, prerollFrames: 15 };
+const VAD = { start: 0.018, bargeIn: 0.06, startMs: 160, bargeMs: 340, bargeGraceMs: 700, silenceMs: 650, minSpeechMs: 320, prerollFrames: 15 };
 let s = null; // live session state
 
 function setState(state, text) {
   if (!s) return;
+  if (state === 'speaking' && s.state !== 'speaking') s.speakingSince = performance.now();
   s.state = state;
   dialog.dataset.state = state;
+  if (s.needsTap && !text) { statusEl.textContent = 'Ovozni yoqish uchun oynaga bir marta bosing'; return; }
   statusEl.textContent = text || { connecting: 'Ulanmoqda…', listening: 'Tinglayapman', thinking: 'O‘ylayapman…', speaking: 'EDITH gapiryapti', muted: 'Mikrofon o‘chiq', error: 'Xatolik' }[state] || '';
 }
 
@@ -50,6 +52,9 @@ function onFrame({ pcm, rms }) {
   if (s.preroll.length > VAD.prerollFrames) s.preroll.shift();
 
   if (!s.inSpeech) {
+    // Right after EDITH starts talking the echo canceller is still adjusting and her own voice can
+    // leak into the microphone; ignore it then, or she cuts herself off and the reply is lost.
+    if (s.state === 'speaking' && now - (s.speakingSince || 0) < VAD.bargeGraceMs) { s.loudSince = null; return; }
     if (loud) { s.loudSince ??= now; } else s.loudSince = null;
     const need = s.state === 'speaking' ? VAD.bargeMs : VAD.startMs;
     if (s.loudSince && now - s.loudSince >= need && (s.state === 'listening' || s.state === 'speaking')) {
@@ -96,11 +101,16 @@ async function transcribe(frames) {
   setState('thinking', 'O‘ylayapman…');
   const abort = new AbortController();
   s.abort = abort;
+  // If the server never answers (network drop, function time limit), give the turn back instead of
+  // leaving EDITH "thinking" with the microphone ignored.
+  let timedOut = false;
+  const watchdog = setTimeout(() => { timedOut = true; abort.abort(); }, 75000);
   const segs = []; // { say, draw, chunks: AudioBuffer[], ended, started, failed }
-  let cur = 0, heard = '', said = [], firstPlay = 0;
+  let cur = 0, heard = '', said = [], firstPlay = 0, errMsg = '', silent = 0;
   const pump = () => {
     if (!s || mine !== s.turnId) return;
     const ctx = s.ctx;
+    if (ctx.state !== 'running') unlockAudio();
     while (cur < segs.length && segs[cur]) {
       const seg = segs[cur];
       if (!seg.captioned) { seg.captioned = true; caption('edith', seg.say); said.push(seg.say); }
@@ -119,7 +129,7 @@ async function transcribe(frames) {
         }
         s.playEnd = at + buf.duration;
       }
-      if (seg.failed && !seg.started) { seg.started = true; board.draw(seg.draw); }
+      if (seg.failed && !seg.started) { seg.started = true; silent++; board.draw(seg.draw); }
       if (!seg.ended) return;
       if (seg.started) s.playEnd = (s.playEnd || 0) + 0.1;
       cur++;
@@ -143,7 +153,7 @@ async function transcribe(frames) {
         const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
         if (!line.trim() || !s || mine !== s.turnId) continue;
         let ev; try { ev = JSON.parse(line); } catch { continue; }
-        if (ev.type === 'empty') { setState('listening', 'Eshitmadim, qayta ayting'); return; }
+        if (ev.type === 'empty') { clearTimeout(watchdog); setState('listening', 'Eshitmadim, qayta ayting'); return; }
         if (ev.type === 'heard') { heard = ev.text; caption('user', ev.text); }
         else if (ev.type === 'segment') segs[ev.i] = { say: ev.say, draw: ev.draw, chunks: [], ended: false, started: false, failed: false };
         else if (ev.type === 'pcm' && segs[ev.i]) { segs[ev.i].chunks.push(pcmChunk(s.ctx, ev.data)); pump(); }
@@ -154,19 +164,29 @@ async function transcribe(frames) {
           seg.ended = true;
           pump();
         } else if (ev.type === 'timing') { s.lastTiming = ev; console.info('EDITH timing (ms):', ev); }
-        else if (ev.type === 'error') { statusEl.textContent = ev.message; }
+        else if (ev.type === 'error') { errMsg = ev.message || 'Xatolik yuz berdi.'; statusEl.textContent = errMsg; }
       }
     }
+    clearTimeout(watchdog);
     if (!s || mine !== s.turnId) return;
     for (const seg of segs) if (seg && !seg.ended) { seg.ended = true; if (!seg.started) seg.failed = true; }
     pump();
-    if (heard) s.history.push({ role: 'user', text: heard }, { role: 'edith', text: said.join(' ') });
+    if (heard && said.length) s.history.push({ role: 'user', text: heard }, { role: 'edith', text: said.join(' ') });
+    // Say why there was no voice, and keep the reason on screen until the student speaks again.
+    const note = errMsg
+      || (heard && !said.length ? 'EDITH javob bera olmadi. Qayta ayting.' : '')
+      || (silent ? 'Ovoz chiqmadi, javob yozuvda ko‘rsatildi' : '');
     const waitMs = Math.max(0, ((s.playEnd || 0) - s.ctx.currentTime) * 1000);
-    setTimeout(() => { if (s && mine === s.turnId && (s.state === 'speaking' || s.state === 'thinking')) { s.sources = []; setState(s.muted ? 'muted' : 'listening'); } }, waitMs + 100);
+    setTimeout(() => {
+      if (s && mine === s.turnId && (s.state === 'speaking' || s.state === 'thinking')) { s.sources = []; setState(s.muted ? 'muted' : 'listening', note || undefined); }
+    }, waitMs + 100);
   } catch (err) {
-    if (!s || mine !== s.turnId || err?.name === 'AbortError') return;
-    statusEl.textContent = err.message;
-    setTimeout(() => s && s.state === 'thinking' && setState('listening'), 2500);
+    clearTimeout(watchdog);
+    if (!s || mine !== s.turnId) return;
+    if (err?.name === 'AbortError' && !timedOut) return; // the student talked over EDITH
+    for (const src of s.sources) { try { src.stop(); } catch {} }
+    s.sources = []; s.playEnd = 0;
+    setState(s.muted ? 'muted' : 'listening', timedOut ? 'Javob kechikdi. Qayta ayting.' : (err instanceof TypeError || !err?.message) ? 'Aloqa uzildi. Qayta ayting.' : err.message);
   }
 }
 
@@ -177,6 +197,22 @@ function interrupt() {
   s.sources = []; s.playEnd = 0;
   try { s.abort?.abort(); } catch {}
   board.skip();
+}
+
+// The audio output can stop on its own (another app took the sound, a call, the tab was hidden).
+// Try to wake it; if the browser wants a tap first, ask for one instead of speaking into silence.
+function unlockAudio() {
+  if (!s?.ctx || s.ctx.state === 'running' || s.ctx.state === 'closed') return Promise.resolve(true);
+  if (s.unlocking) return s.unlocking;
+  const cur = s;
+  // resume() can stay pending until the next tap, so do not wait on it for long.
+  const waited = new Promise(r => setTimeout(r, 800));
+  cur.unlocking = Promise.race([cur.ctx.resume().catch(() => {}), waited]).then(() => cur.ctx.state === 'running').then(ok => {
+    cur.unlocking = null;
+    if (!ok && s === cur) { cur.needsTap = true; statusEl.textContent = 'Ovozni yoqish uchun oynaga bir marta bosing'; }
+    return ok;
+  });
+  return cur.unlocking;
 }
 
 // ---------- session ----------
@@ -191,6 +227,11 @@ async function start() {
   if (window.requireMathlvlAuth?.('generic', 'teacher') !== true) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) { alert('Brauzeringiz ovozli suhbatni qo‘llamaydi. Chrome yoki Safari’ning yangi versiyasidan foydalaning.'); return; }
   s = { state: 'connecting', history: [], preroll: [], segment: [], sources: [], turnId: 0, heardId: 0, muted: false, startedAt: Date.now() };
+  // Create and unlock the audio output inside the click itself: browsers (Safari above all) keep an
+  // AudioContext made later, after an await, suspended, and EDITH's replies would then play silently.
+  try { s.ctx = new AudioContext(); } catch { s = null; alert('Brauzeringiz ovozli suhbatni qo‘llamaydi.'); return; }
+  s.ctx.resume().catch(() => {});
+  s.ctx.onstatechange = () => { if (s && s.ctx.state !== 'running' && s.ctx.state !== 'closed') unlockAudio(); };
   captionsEl.textContent = '';
   board.clear();
   dialog.showModal();
@@ -202,7 +243,6 @@ async function start() {
     ]);
     if (!s) { stream.getTracks().forEach(t => t.stop()); return; }
     s.stream = stream;
-    s.ctx = new AudioContext();
     await s.ctx.audioWorklet.addModule('/assets/edith/mic-worklet.js');
     const src = s.ctx.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(s.ctx, 'edith-mic');
@@ -255,6 +295,11 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-edith-board-clear]')) { board?.clear(); }
 });
 dialog?.addEventListener('cancel', e => { e.preventDefault(); stop(); });
+// Any tap inside the call window counts as the gesture a suspended audio output needs.
+dialog?.addEventListener('pointerdown', () => {
+  if (!s?.ctx || s.ctx.state === 'running') return;
+  s.ctx.resume().then(() => { if (s?.needsTap) { s.needsTap = false; setState(s.state); } }).catch(() => {});
+});
 window.addEventListener('pagehide', stop);
 
 // ---------- welcome screen: greeting and cards from the learning path ----------
